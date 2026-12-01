@@ -178,7 +178,6 @@ function showStep(i,animate){
   if(animate && isHeart() && curFig && changed){ tween={from:curFig,to:fig,t:0,dur:1.3,acc:1}; }
   else { tween=null; buildNow(fig,false); curFig=fig; }
   renderText(); renderSteps(); syncTools(fig);
-  if(animate && innerWidth<900){ const r=$("#stage").getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight) $("#stage").scrollIntoView({behavior:"smooth",block:"start"}); }
   if(editing) renderEditor();
 }
 function renderSteps(){
@@ -187,6 +186,8 @@ function renderSteps(){
   $("#steps").querySelectorAll(".pill").forEach(b=>b.onclick=()=>showStep(+b.dataset.i,true));
   $("#steps .on")?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
   $("#bPrev").disabled=idx===0; $("#bNext").disabled=idx>=deck.steps.length-1;
+  $("#mPrev").disabled=idx===0; $("#mNext").disabled=idx>=deck.steps.length-1;
+  $("#mSel").innerHTML=deck.steps.map((s,i)=>`<option value="${i}" ${i===idx?"selected":""} ${!editing&&i>maxReached+1?"disabled":""}>${i+1}/${deck.steps.length} · ${esc(s.title)}</option>`).join("");
 }
 function renderText(){
   const s=deck.steps[idx];
@@ -216,6 +217,9 @@ function renderView(){
 }
 $("#bPrev").onclick=()=>idx>0&&showStep(idx-1,true);
 $("#bNext").onclick=()=>idx<deck.steps.length-1&&showStep(idx+1,true);
+$("#mPrev").onclick=()=>idx>0&&showStep(idx-1,true);
+$("#mNext").onclick=()=>idx<deck.steps.length-1&&showStep(idx+1,true);
+$("#mSel").onchange=e=>showStep(+e.target.value,true);
 $("#bBack").onclick=()=>{ location.hash="inicio"; };
 $("#tCut").onclick=()=>{ const f=curFig||figFor(idx); if(!f.cut){ f.cut=1; toolCut=true; } else toolCut=!toolCut; buildNow(f,false); syncTools(f); };
 $("#tSpin").onclick=()=>{ viewer.state.spin=!viewer.state.spin; syncTools(curFig); };
