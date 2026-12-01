@@ -178,6 +178,7 @@ function showStep(i,animate){
   if(animate && isHeart() && curFig && changed){ tween={from:curFig,to:fig,t:0,dur:1.3,acc:1}; }
   else { tween=null; buildNow(fig,false); curFig=fig; }
   renderText(); renderSteps(); syncTools(fig);
+  if(animate && innerWidth<900){ const r=$("#stage").getBoundingClientRect(); if(r.top<0||r.bottom>innerHeight) $("#stage").scrollIntoView({behavior:"smooth",block:"start"}); }
   if(editing) renderEditor();
 }
 function renderSteps(){

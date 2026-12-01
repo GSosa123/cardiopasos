@@ -143,6 +143,15 @@ function createViewer(host, overlay){
   const controls=new THREE.OrbitControls(camera,renderer.domElement);
   controls.enableDamping=true; controls.dampingFactor=0.08; controls.minDistance=6; controls.maxDistance=34; controls.enablePan=false;
   controls.target.set(0,0.4,0);
+  renderer.domElement.style.touchAction='pan-y';
+  /* one finger: sideways drag turns the model, vertical drag scrolls the page; two fingers: zoom (OrbitControls) */
+  { let t0=null, mode=null; const el=renderer.domElement;
+    host.addEventListener("touchstart",ev=>{ if(ev.touches.length!==1) { t0=null; return; } ev.stopPropagation(); const t=ev.touches[0]; t0={x:t.clientX,y:t.clientY,rx:root.rotation.y,rt:root.rotation.x}; mode=null; },{capture:true,passive:true});
+    host.addEventListener("touchmove",ev=>{ if(ev.touches.length!==1||!t0) return; ev.stopPropagation(); const t=ev.touches[0]; const dx=t.clientX-t0.x, dy=t.clientY-t0.y;
+      if(!mode && Math.hypot(dx,dy)>8) mode=Math.abs(dx)>Math.abs(dy)*1.2?"turn":"scroll";
+      if(mode==="turn"){ if(ev.cancelable) ev.preventDefault(); state.spin=false; root.rotation.y=t0.rx+dx*0.012; } },{capture:true,passive:false});
+    host.addEventListener("touchend",ev=>{ if(t0&&ev.touches.length===0){ ev.stopPropagation(); t0=null; } },{capture:true,passive:true});
+  }
   scene.add(new THREE.HemisphereLight(0xfff6ea,0xb9a48e,0.75));
   const key=new THREE.DirectionalLight(0xffffff,1.25); key.position.set(6,10,9); key.castShadow=true;
   key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40}); scene.add(key);
@@ -257,7 +266,7 @@ function createViewer(host, overlay){
     lay(left,-1); lay(right,1); ctx.restore();
   }
   function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
-  function resize(){ const w=W(), h=Hh(); if(!w||!h) return; renderer.setSize(w,h,false); renderer.domElement.style.width=w+"px"; renderer.domElement.style.height=h+"px"; camera.aspect=w/h; camera.updateProjectionMatrix();
+  function resize(){ const w=W(), h=Hh(); if(!w||!h) return; renderer.setSize(w,h,false); renderer.domElement.style.width=w+"px"; renderer.domElement.style.height=h+"px"; camera.aspect=w/h; camera.zoom=Math.min(1,(w/h)/1.05); camera.updateProjectionMatrix();
     const dpr=Math.min(2,window.devicePixelRatio||1); overlay.width=w*dpr; overlay.height=h*dpr; overlay.style.width=w+"px"; overlay.style.height=h+"px"; }
   new ResizeObserver(resize).observe(host); resize();
   let last=performance.now(), paused=false, userBusy=false;
