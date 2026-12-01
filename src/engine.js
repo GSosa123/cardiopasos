@@ -1,0 +1,296 @@
+/* ============ 3D engine: signed-distance organs -> surface nets mesh -> three.js ============ */
+const V3 = {
+  sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+  add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+  mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  len:a=>Math.hypot(a[0],a[1],a[2]),
+  lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
+};
+function rotInv(rx=0,ry=0,rz=0){ // inverse of R = Rz*Ry*Rx  (as row-major 3x3) = Rx^T Ry^T Rz^T
+  const cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz);
+  const R=[cz*cy, cz*sy*sx - sz*cx, cz*sy*cx + sz*sx,
+           sz*cy, sz*sy*sx + cz*cx, sz*sy*cx - cz*sx,
+           -sy,   cy*sx,            cy*cx];
+  return [R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]];
+}
+/* primitive constructors. kind: e=ellipsoid, t=tube (polyline with per-point radius), o=torus, b=rounded box */
+const P3 = {
+  E:(id,c,r,rot,color,o={})=>({k:"e",id,c,r:Array.isArray(r)?r:[r,r,r],m:rot?rotInv(...rot):null,color,...o}),
+  S:(id,c,r,color,o={})=>({k:"e",id,c,r:[r,r,r],m:null,color,...o}),
+  T:(id,pts,r,color,o={})=>({k:"t",id,pts,rs:Array.isArray(r)?r:pts.map(()=>r),color,...o}),
+  O:(id,c,R,r,rot,color,o={})=>({k:"o",id,c,R,r,m:rot?rotInv(...rot):null,color,...o}),
+  B:(id,c,h,rad,rot,color,o={})=>({k:"b",id,c,h,rad,m:rot?rotInv(...rot):null,color,...o})
+};
+function primBound(p){
+  if(p.k==="t"){ let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9]; p.pts.forEach((q,i)=>{ for(let a=0;a<3;a++){ mn[a]=Math.min(mn[a],q[a]-p.rs[i]); mx[a]=Math.max(mx[a],q[a]+p.rs[i]); } });
+    const c=V3.mul(V3.add(mn,mx),.5); return {c,R:V3.len(V3.sub(mx,c)),mn,mx}; }
+  const R = p.k==="e"?Math.max(...p.r): p.k==="o"? p.R+p.r : V3.len(p.h)+p.rad;
+  return {c:p.c,R,mn:p.c.map(v=>v-R),mx:p.c.map(v=>v+R)};
+}
+function primDist(p,x,y,z){
+  if(p.k==="t"){
+    let best=1e9; const P=p.pts, n=P.length;
+    for(let i=0;i<n-1;i++){
+      const a=P[i], b=P[i+1];
+      const bax=b[0]-a[0], bay=b[1]-a[1], baz=b[2]-a[2];
+      const pax=x-a[0], pay=y-a[1], paz=z-a[2];
+      const L=bax*bax+bay*bay+baz*baz||1e-9;
+      let h=(pax*bax+pay*bay+paz*baz)/L; h=h<0?0:h>1?1:h;
+      const dx=pax-bax*h, dy=pay-bay*h, dz=paz-baz*h;
+      const d=Math.sqrt(dx*dx+dy*dy+dz*dz)-(p.rs[i]+(p.rs[i+1]-p.rs[i])*h);
+      if(d<best) best=d;
+    }
+    return best;
+  }
+  let px=x-p.c[0], py=y-p.c[1], pz=z-p.c[2];
+  if(p.m){ const m=p.m; const X=m[0]*px+m[1]*py+m[2]*pz, Y=m[3]*px+m[4]*py+m[5]*pz, Z=m[6]*px+m[7]*py+m[8]*pz; px=X;py=Y;pz=Z; }
+  let d;
+  if(p.k==="e"){
+    const r=p.r, k0=Math.sqrt((px/r[0])**2+(py/r[1])**2+(pz/r[2])**2), k1=Math.sqrt((px/(r[0]*r[0]))**2+(py/(r[1]*r[1]))**2+(pz/(r[2]*r[2]))**2);
+    d = k1<1e-9 ? -Math.min(r[0],r[1],r[2]) : k0*(k0-1)/k1;
+  } else if(p.k==="o"){
+    const q=Math.sqrt(px*px+pz*pz)-p.R; d=Math.sqrt(q*q+py*py)-p.r;
+  } else {
+    const qx=Math.abs(px)-p.h[0], qy=Math.abs(py)-p.h[1], qz=Math.abs(pz)-p.h[2];
+    d=Math.hypot(Math.max(qx,0),Math.max(qy,0),Math.max(qz,0))+Math.min(Math.max(qx,qy,qz),0)-p.rad;
+  }
+  if(p.bump) d += p.bump*Math.sin(x*p.bf)*Math.sin(y*p.bf*1.13+1.7)*Math.sin(z*p.bf*0.91+0.6);
+  return d;
+}
+const smin=(a,b,k)=>{ const h=Math.max(k-Math.abs(a-b),0)/k; return Math.min(a,b)-h*h*k*0.25; };
+
+/* scene = {solids:[], holes:[], paint:[{c,r,color}], k:blend} */
+function makeField(scene){
+  const S=scene.solids.map(p=>({p,b:primBound(p)})), H=scene.holes.map(p=>({p,b:primBound(p)}));
+  const k=scene.k||0.35, kh=scene.kh||0.18, NEAR=0.9;
+  function f(x,y,z){
+    let u=1e9;
+    for(let i=0;i<S.length;i++){ const s=S[i]; const db=Math.hypot(x-s.b.c[0],y-s.b.c[1],z-s.b.c[2])-s.b.R; const d=db>NEAR?db:primDist(s.p,x,y,z); u = u>5e8? d : smin(u,d,s.p.k_||k); }
+    let h=1e9;
+    for(let i=0;i<H.length;i++){ const s=H[i]; const db=Math.hypot(x-s.b.c[0],y-s.b.c[1],z-s.b.c[2])-s.b.R; if(db>NEAR) continue; const d=primDist(s.p,x,y,z); h = h>5e8? d : smin(h,d,kh); }
+    if(h>5e8) return u;
+    const a=u, b=-h, kk=0.12; const hh=Math.max(kk-Math.abs(a-b),0)/kk; return Math.max(a,b)+hh*hh*kk*0.25;
+  }
+  function color(x,y,z){ // which component owns the surface here
+    for(const pt of scene.paint||[]){ if(Math.hypot(x-pt.c[0],y-pt.c[1],z-pt.c[2])<pt.r) return pt.color; }
+    let bs=1e9, cs=null, bh=1e9, ch=null;
+    for(const s of S){ const d=primDist(s.p,x,y,z); if(d<bs){ bs=d; cs=s.p; } }
+    for(const s of H){ const d=primDist(s.p,x,y,z); if(d<bh){ bh=d; ch=s.p; } }
+    if(ch && -bh > bs-0.06) return ch.color;
+    return cs?cs.color:"#cccccc";
+  }
+  function owner(x,y,z){ let bs=1e9,cs=null; for(const s of S){ const d=primDist(s.p,x,y,z); if(d<bs){bs=d;cs=s.p;} } return cs; }
+  let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  S.forEach(s=>{ for(let a=0;a<3;a++){ mn[a]=Math.min(mn[a],s.b.mn[a]); mx[a]=Math.max(mx[a],s.b.mx[a]); } });
+  return {f,color,owner,mn:mn.map(v=>v-0.3),mx:mx.map(v=>v+0.3)};
+}
+
+/* naive surface nets */
+function polygonize(field,h){
+  const {mn,mx,f}=field;
+  const nx=Math.ceil((mx[0]-mn[0])/h)+1, ny=Math.ceil((mx[1]-mn[1])/h)+1, nz=Math.ceil((mx[2]-mn[2])/h)+1;
+  const G=new Float32Array(nx*ny*nz); const I=(i,j,k)=>i+nx*(j+ny*k);
+  for(let k=0;k<nz;k++){ const z=mn[2]+k*h; for(let j=0;j<ny;j++){ const y=mn[1]+j*h; for(let i=0;i<nx;i++){
+    G[I(i,j,k)] = (i===0||j===0||k===0||i===nx-1||j===ny-1||k===nz-1) ? 1 : f(mn[0]+i*h,y,z); } } }
+  const cellV=new Int32Array((nx-1)*(ny-1)*(nz-1)).fill(-1); const C=(i,j,k)=>i+(nx-1)*(j+(ny-1)*k);
+  const pos=[];
+  const corners=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+  const edges=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+  const val=new Float32Array(8);
+  for(let k=0;k<nz-1;k++) for(let j=0;j<ny-1;j++) for(let i=0;i<nx-1;i++){
+    let neg=0;
+    for(let c=0;c<8;c++){ const o=corners[c]; const v=G[I(i+o[0],j+o[1],k+o[2])]; val[c]=v; if(v<0) neg++; }
+    if(neg===0||neg===8) continue;
+    let sx=0,sy=0,sz=0,cnt=0;
+    for(const [a,b] of edges){ const va=val[a], vb=val[b]; if((va<0)===(vb<0)) continue; const t=va/(va-vb); const A=corners[a],B=corners[b];
+      sx+=A[0]+(B[0]-A[0])*t; sy+=A[1]+(B[1]-A[1])*t; sz+=A[2]+(B[2]-A[2])*t; cnt++; }
+    cellV[C(i,j,k)]=pos.length/3;
+    pos.push(mn[0]+(i+sx/cnt)*h, mn[1]+(j+sy/cnt)*h, mn[2]+(k+sz/cnt)*h);
+  }
+  const idx=[];
+  const quad=(a,b,c,d,flip)=>{ if(a<0||b<0||c<0||d<0) return; if(flip) idx.push(a,c,b,a,d,c); else idx.push(a,b,c,a,c,d); };
+  for(let k=1;k<nz-1;k++) for(let j=1;j<ny-1;j++) for(let i=1;i<nx-1;i++){
+    const v0=G[I(i,j,k)]; const s0=v0<0;
+    if(i<nx-1 && (G[I(i+1,j,k)]<0)!==s0) quad(cellV[C(i,j-1,k-1)],cellV[C(i,j,k-1)],cellV[C(i,j,k)],cellV[C(i,j-1,k)],!s0);
+    if(j<ny-1 && (G[I(i,j+1,k)]<0)!==s0) quad(cellV[C(i-1,j,k-1)],cellV[C(i-1,j,k)],cellV[C(i,j,k)],cellV[C(i,j,k-1)],!s0);
+    if(k<nz-1 && (G[I(i,j,k+1)]<0)!==s0) quad(cellV[C(i-1,j-1,k)],cellV[C(i,j-1,k)],cellV[C(i,j,k)],cellV[C(i-1,j,k)],!s0);
+  }
+  return {pos:new Float32Array(pos), idx};
+}
+
+/* ============ viewer ============ */
+function satColor(s){ // blood colour by saturation: 65 % blue -> 98 % red
+  const t=Math.max(0,Math.min(1,(s-66)/(97-66)));
+  const a=[0x46,0x63,0xc9], b=[0xd2,0x3c,0x3c];
+  const c=a.map((v,i)=>Math.round(v+(b[i]-v)*t)); return "#"+c.map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+function hexRGB(h){ const n=parseInt(h.slice(1),16); return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]; }
+
+function createViewer(host, overlay){
+  const W=()=>host.clientWidth, Hh=()=>host.clientHeight;
+  const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,stencil:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.localClippingEnabled=true;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.92;
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  host.prepend(renderer.domElement);
+  const scene=new THREE.Scene();
+  const BG=new THREE.Color("#f3ece0"); scene.background=BG;
+  const camera=new THREE.PerspectiveCamera(32,1,0.1,200);
+  camera.position.set(0,1.2,19);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true; controls.dampingFactor=0.08; controls.minDistance=6; controls.maxDistance=34; controls.enablePan=false;
+  controls.target.set(0,0.4,0);
+  scene.add(new THREE.HemisphereLight(0xfff6ea,0xb9a48e,0.75));
+  const key=new THREE.DirectionalLight(0xffffff,1.25); key.position.set(6,10,9); key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40}); scene.add(key);
+  const rim=new THREE.DirectionalLight(0xffe2c4,0.55); rim.position.set(-8,4,-6); scene.add(rim);
+  const fill=new THREE.DirectionalLight(0xdfe8ff,0.35); fill.position.set(-4,-3,8); scene.add(fill);
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(9,64),new THREE.ShadowMaterial({opacity:0.16}));
+  ground.rotation.x=-Math.PI/2; ground.position.y=-5.2; ground.receiveShadow=true; scene.add(ground);
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(6.2,6.4,0.35,72),new THREE.MeshStandardMaterial({color:new THREE.Color(0xe9dfcf).convertSRGBToLinear(),roughness:0.9}));
+  disc.position.y=-5.4; disc.receiveShadow=true;
+
+  const root=new THREE.Group(); scene.add(root);
+  const clip=new THREE.Plane(new THREE.Vector3(0,0,-1),100);
+  const mat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:0.42,metalness:0,clearcoat:0.55,clearcoatRoughness:0.35,clippingPlanes:[clip],sheen:0});
+  const capMat=new THREE.MeshStandardMaterial({color:0xb4463f,roughness:0.62,metalness:0,stencilWrite:true,stencilRef:0,stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.ReplaceStencilOp,stencilZFail:THREE.ReplaceStencilOp,stencilZPass:THREE.ReplaceStencilOp,side:THREE.DoubleSide});
+  const cap=new THREE.Mesh(new THREE.PlaneGeometry(30,30),capMat); cap.renderOrder=1.1;
+  cap.onAfterRender=r=>r.clearStencil();
+  const stBase={depthWrite:false,depthTest:false,colorWrite:false,stencilWrite:true,stencilFunc:THREE.AlwaysStencilFunc,clippingPlanes:[clip]};
+  const backM=new THREE.MeshBasicMaterial({...stBase,side:THREE.BackSide,stencilFail:THREE.IncrementWrapStencilOp,stencilZFail:THREE.IncrementWrapStencilOp,stencilZPass:THREE.IncrementWrapStencilOp});
+  const frontM=new THREE.MeshBasicMaterial({...stBase,side:THREE.FrontSide,stencilFail:THREE.DecrementWrapStencilOp,stencilZFail:THREE.DecrementWrapStencilOp,stencilZPass:THREE.DecrementWrapStencilOp});
+  let mesh=null, backMesh=null, frontMesh=null;
+  root.add(cap); cap.visible=false;
+
+  /* blood particles */
+  const MAXP=900;
+  const pGeo=new THREE.BufferGeometry();
+  const pPos=new Float32Array(MAXP*3), pCol=new Float32Array(MAXP*3);
+  pGeo.setAttribute("position",new THREE.BufferAttribute(pPos,3)); pGeo.setAttribute("color",new THREE.BufferAttribute(pCol,3));
+  const spr=document.createElement("canvas"); spr.width=spr.height=64; { const g=spr.getContext("2d"); const gr=g.createRadialGradient(32,32,2,32,32,30); gr.addColorStop(0,"rgba(255,255,255,1)"); gr.addColorStop(.45,"rgba(255,255,255,.95)"); gr.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle=gr; g.fillRect(0,0,64,64); }
+  const pMat=new THREE.PointsMaterial({size:0.42,vertexColors:true,map:new THREE.CanvasTexture(spr),transparent:true,depthWrite:false,alphaTest:0.25,clippingPlanes:[clip],sizeAttenuation:true});
+  const points=new THREE.Points(pGeo,pMat); points.renderOrder=3; root.add(points);
+  let flows=[], parts=[];
+
+  const state={spin:true, cut:false, labels:[], focus:[], showLabels:false, cutN:[0,0,-1], cutD:0.25, time:0, flowOn:true, extraAngle:0, spinT:0};
+  let anchors={};
+
+  function setMesh(pos,idx,colors){
+    const g=new THREE.BufferGeometry();
+    g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    g.setAttribute("color",new THREE.BufferAttribute(colors,3));
+    g.setIndex(idx); g.computeVertexNormals();
+    if(mesh){ root.remove(mesh,backMesh,frontMesh); mesh.geometry.dispose(); }
+    mesh=new THREE.Mesh(g,mat); mesh.castShadow=true; mesh.renderOrder=2;
+    backMesh=new THREE.Mesh(g,backM); backMesh.renderOrder=1;
+    frontMesh=new THREE.Mesh(g,frontM); frontMesh.renderOrder=1;
+    root.add(backMesh,frontMesh,mesh);
+  }
+  function build(model,h){
+    const field=makeField(model);
+    const {pos,idx}=polygonize(field,h);
+    const col=new Float32Array(pos.length); const cache=new Map();
+    const foc=new Set(state.focus);
+    for(let i=0;i<pos.length;i+=3){
+      const hex=field.color(pos[i],pos[i+1],pos[i+2]);
+      let c=cache.get(hex); if(!c){ c=hexRGB(hex).map(v=>Math.pow(v,2.2)); cache.set(hex,c); }
+      col[i]=c[0]; col[i+1]=c[1]; col[i+2]=c[2];
+    }
+    if(foc.size){ // brighten focused components
+      for(let i=0;i<pos.length;i+=3){ const o=field.owner(pos[i],pos[i+1],pos[i+2]); if(o&&foc.has(o.id)){ col[i]=Math.min(1,col[i]*1.25+0.06); col[i+1]=Math.min(1,col[i+1]*1.25+0.05); col[i+2]=Math.min(1,col[i+2]*1.2+0.03);} }
+    }
+    setMesh(pos,idx,col);
+    anchors=model.anchors||{}; flows=model.flows||[]; parts=model.partNames||{};
+    if(model.capColor) capMat.color.set(model.capColor).convertSRGBToLinear();
+    return {verts:pos.length/3};
+  }
+  function setCut(on,n,d){
+    state.cut=on; if(n) state.cutN=n; if(d!=null) state.cutD=d;
+    clip.normal.set(...state.cutN); clip.constant = on? state.cutD : 100;
+    cap.visible=on;
+    const nn=new THREE.Vector3(...state.cutN);
+    cap.position.copy(nn.clone().multiplyScalar(-state.cutD));
+    cap.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),nn.clone().negate());
+  }
+  function placeParticles(){
+    let n=0;
+    const tt=state.time;
+    for(const fl of flows){
+      const cnt=Math.round(fl.count||0); if(!cnt) continue;
+      const L=fl.len||(fl.len=pathLen(fl.pts)); const c=hexRGB(fl.color).map(v=>Math.pow(v*0.62,2.2));
+      for(let i=0;i<cnt && n<MAXP;i++){
+        const u= state.phase!=null ? ((i+state.phase*3)/cnt)%1 : ((i/cnt)+tt*(fl.speed||0.12)*(6/L))%1;
+        const p=pathAt(fl.pts,L,u); const j=(i*7919)%13/13-0.5, jj=(i*104729)%11/11-0.5;
+        pPos[n*3]=p[0]+j*0.18; pPos[n*3+1]=p[1]+jj*0.18; pPos[n*3+2]=p[2]+(j*jj)*0.3;
+        pCol[n*3]=c[0]; pCol[n*3+1]=c[1]; pCol[n*3+2]=c[2]; n++;
+      }
+    }
+    pGeo.setDrawRange(0,state.flowOn?n:0); pGeo.attributes.position.needsUpdate=true; pGeo.attributes.color.needsUpdate=true;
+  }
+  function project(p){ const v=new THREE.Vector3(...p); root.localToWorld(v); v.project(camera); return [(v.x*.5+.5), (-v.y*.5+.5), v.z]; }
+  function drawLabels(ctx,w,h,scale=1,capture=false){
+    if(!capture && w/scale<640) scale*=0.82;
+    const RM=capture?10:62;
+    const show=state.showLabels? Object.keys(anchors) : state.focus.filter(k=>anchors[k]);
+    const pulse=0.5+0.5*Math.sin(state.time*4);
+    const items=show.map(k=>{ const p=project(anchors[k]); return {k,x:p[0]*w,y:p[1]*h,name:(parts[k]||k)}; });
+    // place label boxes to the side the anchor is on
+    const left=items.filter(i=>i.x<w/2).sort((a,b)=>a.y-b.y), right=items.filter(i=>i.x>=w/2).sort((a,b)=>a.y-b.y);
+    ctx.save(); ctx.font=`600 ${13*scale}px Inter, system-ui, sans-serif`; ctx.textBaseline="middle";
+    const lay=(arr,side)=>{ let lastY=-1e9; const gap=26*scale;
+      arr.forEach(it=>{ let y=Math.max(it.y,lastY+gap); y=Math.min(Math.max(y,22*scale),h-22*scale); lastY=y;
+        const tw=ctx.measureText(it.name).width+18*scale, bh=22*scale;
+        const bx= side<0 ? Math.max(10*scale, Math.min(it.x-60*scale-tw, w*0.22-tw/2)) : Math.min(w-RM*scale-tw, Math.max(it.x+60*scale, w*0.78-tw/2));
+        const ex= side<0? bx+tw : bx;
+        const foc=state.focus.includes(it.k);
+        ctx.strokeStyle= foc? "rgba(217,95,30,.95)":"rgba(40,32,24,.55)"; ctx.lineWidth=1.4*scale;
+        ctx.beginPath(); ctx.moveTo(it.x,it.y); ctx.lineTo(ex,y); ctx.stroke();
+        ctx.fillStyle= foc? "#d95f1e":"rgba(40,32,24,.8)"; ctx.beginPath(); ctx.arc(it.x,it.y,(foc?3.5+2*pulse:3)*scale,0,7); ctx.fill();
+        if(foc){ ctx.strokeStyle=`rgba(217,95,30,${0.5-0.4*pulse})`; ctx.lineWidth=2*scale; ctx.beginPath(); ctx.arc(it.x,it.y,(9+8*pulse)*scale,0,7); ctx.stroke(); }
+        ctx.fillStyle= foc? "#d95f1e":"rgba(255,252,246,.94)"; roundRect(ctx,bx,y-bh/2,tw,bh,bh/2); ctx.fill();
+        if(!foc){ ctx.strokeStyle="rgba(40,32,24,.18)"; ctx.lineWidth=1*scale; ctx.stroke(); }
+        ctx.fillStyle= foc? "#fff":"#2a2118"; ctx.fillText(it.name,bx+9*scale,y+0.5*scale);
+      }); };
+    lay(left,-1); lay(right,1); ctx.restore();
+  }
+  function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+  function resize(){ const w=W(), h=Hh(); if(!w||!h) return; renderer.setSize(w,h,false); renderer.domElement.style.width=w+"px"; renderer.domElement.style.height=h+"px"; camera.aspect=w/h; camera.updateProjectionMatrix();
+    const dpr=Math.min(2,window.devicePixelRatio||1); overlay.width=w*dpr; overlay.height=h*dpr; overlay.style.width=w+"px"; overlay.style.height=h+"px"; }
+  new ResizeObserver(resize).observe(host); resize();
+  let last=performance.now(), paused=false, userBusy=false;
+  controls.addEventListener("start",()=>{ userBusy=true; });
+  controls.addEventListener("end",()=>{ setTimeout(()=>userBusy=false,2500); });
+  const hooks=[];
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(paused) return;
+    const dt=Math.min(0.05,(now-last)/1000); last=now; state.time+=dt;
+    hooks.forEach(fn=>fn(dt));
+    if(state.spin && !userBusy){ state.spinT+=dt; root.rotation.y = 0.32*Math.sin(state.spinT*0.45); }
+    controls.update(); placeParticles(); renderer.render(scene,camera);
+    const ctx=overlay.getContext("2d"); const dpr=overlay.width/Math.max(1,W()); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,overlay.width,overlay.height);
+    drawLabels(ctx,overlay.width,overlay.height,dpr);
+  }
+  requestAnimationFrame(frame);
+  function pathLen(pts){ let L=0; for(let i=1;i<pts.length;i++) L+=V3.len(V3.sub(pts[i],pts[i-1])); return L; }
+  function pathAt(pts,L,u){ let d=u*L; for(let i=1;i<pts.length;i++){ const s=V3.len(V3.sub(pts[i],pts[i-1])); if(d<=s) return V3.lerp(pts[i-1],pts[i],d/s); d-=s; } return pts[pts.length-1]; }
+
+  /* offline frame rendering for exports */
+  let capSave=null;
+  function beginCapture(w,h){ paused=true; capSave={a:root.rotation.y,t:state.time,w:W(),h:Hh()}; renderer.setPixelRatio(1); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+  function captureFrame(w,h,{angle=null,time=null,phase=null,into=null}={}){
+    if(angle!=null) root.rotation.y=angle; if(time!=null) state.time=time; state.phase=phase;
+    controls.update(); placeParticles(); renderer.render(scene,camera);
+    const c=into||document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d");
+    x.drawImage(renderer.domElement,0,0,w,h); drawLabels(x,w,h,w/900,true); return c;
+  }
+  function endCapture(){ if(!capSave) return; state.phase=null; renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); renderer.setSize(capSave.w,capSave.h,false); camera.aspect=capSave.w/capSave.h; camera.updateProjectionMatrix(); root.rotation.y=capSave.a; state.time=capSave.t; capSave=null; paused=false; last=performance.now(); }
+  return {state,build,setCut,renderer,camera,controls,root,beginCapture,captureFrame,endCapture,hooks,
+    pause:v=>{paused=v; last=performance.now();},
+    resetView:()=>{ camera.position.set(0,1.2,19); controls.target.set(0,0.4,0); root.rotation.y=0; state.spinT=0; controls.update(); },
+    setCam:(p,t)=>{ camera.position.set(...p); if(t) controls.target.set(...t); controls.update(); },
+    canvas:renderer.domElement, frameCanvas:(w,h)=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d"); x.drawImage(renderer.domElement,0,0,w,h); x.drawImage(overlay,0,0,w,h); return c; }};
+}

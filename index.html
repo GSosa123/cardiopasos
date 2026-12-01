@@ -1,0 +1,1124 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CardioPasos 3D</title>
+<meta name="description" content="Modelos 3D animados paso a paso para armar clases y PowerPoint de medicina.">
+<meta name="theme-color" content="#f3ece0">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CardioPasos">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<style>
+:root{--bg:#f6f1e8;--card:#fffdf8;--ink:#2a2118;--mut:#7a6e60;--line:#e6dccb;--acc:#d95f1e;--acc2:#b9480f;--soft:#f0e7d8;--stage:#f3ece0;--ok:#2f7d5b;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d1813;--card:#27211a;--ink:#f3ebdf;--mut:#b5a894;--line:#3b3228;--soft:#302820;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1813;--card:#27211a;--ink:#f3ebdf;--mut:#b5a894;--line:#3b3228;--soft:#302820;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--acc2)}
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.01em;text-decoration:none;color:var(--ink);font-size:17px}
+.brand .lg{width:30px;height:30px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:#fff;font-size:17px}
+.top .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px;transition:background .15s,border-color .15s,transform .1s;white-space:nowrap}
+.btn:hover{border-color:#cdbfa9;background:var(--soft)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri:hover{background:var(--acc2)}
+.btn.sm{padding:6px 11px;font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 20px 60px}
+/* home */
+.hero{background:var(--stage);border:1px solid var(--line);border-radius:26px;padding:42px 28px 30px;text-align:center;position:relative;overflow:hidden;color:#2a2118}
+.hero h1{font-size:clamp(26px,4.4vw,44px);line-height:1.08;letter-spacing:-.03em;margin:0 0 8px;font-weight:800}
+.hero p{margin:0 auto 22px;color:#7a6e60;max-width:620px}
+.search{display:flex;gap:8px;max-width:720px;margin:0 auto;background:#fffdf8;border:1.5px solid #e2d5c0;border-radius:999px;padding:6px;box-shadow:0 8px 30px rgba(80,55,20,.08)}
+.search input{flex:1;border:0;outline:0;background:transparent;padding:10px 16px;font-size:17px;min-width:0;color:#2a2118}
+.search .btn{padding:10px 20px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.chip{border:1px solid #e2d5c0;background:#fffdf8;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:#5a4d3e}
+.chip:hover{border-color:var(--acc);color:var(--acc2)}
+.status{min-height:22px;margin-top:12px;font-size:14px;color:#7a6e60}
+.status b{color:var(--acc2)}
+h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:30px 0 12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:16px;text-align:left;display:flex;gap:12px;align-items:flex-start;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(80,55,20,.10)}
+.card .ic{font-size:26px;width:46px;height:46px;border-radius:14px;background:var(--stage);display:grid;place-items:center;flex:none}
+.card h3{margin:0 0 2px;font-size:15px;line-height:1.25}
+.card p{margin:0;color:var(--mut);font-size:13px;line-height:1.35}
+.card .n{font-size:11px;color:var(--acc2);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.empty{color:var(--mut);font-size:14px;border:1px dashed var(--line);border-radius:16px;padding:16px}
+.install{margin-top:28px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:14px}
+/* viewer */
+.vtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.vtop h1{font-size:22px;margin:0;letter-spacing:-.02em;flex:1;min-width:200px}
+.vtop h1 small{display:block;font-size:13px;color:var(--mut);font-weight:500;letter-spacing:0}
+.vgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:24px;overflow:hidden;aspect-ratio:4/3;touch-action:none}
+.stage canvas{position:absolute;inset:0;display:block}
+.stage #ov{pointer-events:none}
+.stage .hint{position:absolute;left:16px;bottom:12px;font-size:12px;color:#7a6e60;background:rgba(255,253,248,.8);padding:4px 10px;border-radius:999px;pointer-events:none}
+.stage .tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.tool{width:40px;height:40px;border-radius:12px;border:1px solid #e2d5c0;background:rgba(255,253,248,.92);display:grid;place-items:center;font-size:17px;color:#2a2118;position:relative}
+.tool[aria-pressed="true"]{background:#2a2118;color:#fff;border-color:#2a2118}
+.tool:hover::after{content:attr(data-tip);position:absolute;right:48px;white-space:nowrap;background:#2a2118;color:#fff;font-size:12px;padding:4px 8px;border-radius:8px}
+.stage .ttl{position:absolute;left:18px;top:14px;color:#2a2118;pointer-events:none;max-width:70%}
+.stage .ttl .e{font-size:11px;font-weight:700;letter-spacing:.08em;color:#b9480f;text-transform:uppercase}
+.stage .ttl .t{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.stage .busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(243,236,224,.6);font-weight:600;color:#7a6e60}
+.steps{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:thin}
+.pill{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px 7px 7px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mut)}
+.pill .k{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:12px;color:var(--ink)}
+.pill.on{background:#2a2118;border-color:#2a2118;color:#fff}
+.pill.on .k{background:var(--acc);color:#fff}
+.pill.done .k{background:var(--ok);color:#fff}
+.pill:disabled{opacity:.45;cursor:not-allowed}
+.pill.next{border-color:var(--acc);color:var(--acc2)}
+.side{display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.panel h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.stepT{font-size:19px;font-weight:800;margin:0 0 6px;letter-spacing:-.01em}
+.stepX{margin:0 0 10px}
+.facts{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.facts li{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-top:1px dashed var(--line);padding-top:6px}
+.facts li span:first-child{color:var(--mut)}
+.facts li span:last-child{font-weight:600;text-align:right}
+.reads{display:flex;flex-wrap:wrap;gap:6px}
+.read{background:var(--soft);border-radius:12px;padding:6px 10px;font-size:12px;color:var(--mut)}
+.read b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.nav{display:flex;gap:8px;margin-top:12px}
+.nav .btn{flex:1;justify-content:center}
+.exp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.exp .btn{justify-content:center;border-radius:14px;padding:10px 8px;flex-direction:column;gap:2px;font-size:13px}
+.exp .btn small{font-weight:500;color:var(--mut);font-size:11px}
+.exp .btn.pri small{color:#ffe7d8}
+.exp .wide{grid-column:1/-1;flex-direction:row;white-space:normal}
+.tip{font-size:12px;color:var(--mut);margin:8px 0 0}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.links a{font-size:12px;font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--ink)}
+.links a:hover{border-color:var(--acc);color:var(--acc2)}
+.q{display:flex;gap:6px}
+.q input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.thumbs a{display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--soft)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.ideas{font-size:13px;margin-top:10px}
+.ideas ul{margin:4px 0 8px;padding-left:18px}
+.edit label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px;font-weight:600}
+.edit input[type=text],.edit textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:var(--bg)}
+.edit textarea{min-height:80px;resize:vertical}
+.sl{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:8px;font-size:12px}
+.sl input{width:100%;accent-color:var(--acc)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2118;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:99;box-shadow:0 10px 30px rgba(0,0,0,.2);max-width:90vw}
+.prog{height:4px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+@media (max-width:900px){.vgrid{grid-template-columns:1fr}.stage{aspect-ratio:1/1}}
+@media (max-width:560px){.wrap{padding:14px 16px 50px}.top{padding:10px 16px}.hero{padding:28px 16px 22px;border-radius:20px}.search input{font-size:16px;padding:8px 10px}.search .btn{padding:9px 14px}.stage .ttl .t{font-size:16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#inicio"><span class="lg">🫀</span>CardioPasos 3D</a>
+  <span class="sp"></span>
+  <button class="btn sm" id="bInstall" hidden>📲 Instalar app</button>
+</header>
+
+<main class="wrap" id="vHome">
+  <section class="hero">
+    <h1>¿Qué quieres ver en 3D?</h1>
+    <p>Escribe un corazón con su cardiopatía, o un órgano. Lo armo al instante, en 3D, paso a paso y listo para tu PowerPoint.</p>
+    <form class="search" id="qForm" autocomplete="off">
+      <input id="qIn" placeholder="Ej.: corazón con CIV grande y estenosis pulmonar" aria-label="Qué quieres ver">
+      <button class="btn pri" type="submit">Mostrar en 3D</button>
+    </form>
+    <div class="chips" id="qChips"></div>
+    <div class="status" id="qStatus" role="status"></div>
+  </section>
+  <h2 class="sec">Clases listas</h2>
+  <div class="grid" id="cardsBuilt"></div>
+  <h2 class="sec">Mis clases</h2>
+  <div class="grid" id="cardsMine"></div>
+  <div class="install" id="installHelp"></div>
+</main>
+
+<main class="wrap" id="vView" hidden>
+  <div class="vtop">
+    <button class="btn sm" id="bBack">← Inicio</button>
+    <h1 id="dTitle">—<small></small></h1>
+    <button class="btn sm" id="bEdit">✎ Editar</button>
+  </div>
+  <div class="vgrid">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="ov"></canvas>
+        <div class="ttl"><div class="e" id="sEye"></div><div class="t" id="sTitle"></div></div>
+        <div class="tools">
+          <button class="tool" id="tCut" data-tip="Ver por dentro (corte)" aria-pressed="true">✂️</button>
+          <button class="tool" id="tSpin" data-tip="Girar solo" aria-pressed="true">⟳</button>
+          <button class="tool" id="tLab" data-tip="Nombres" aria-pressed="false">🏷️</button>
+          <button class="tool" id="tFlow" data-tip="Sangre en movimiento" aria-pressed="true">🩸</button>
+          <button class="tool" id="tReset" data-tip="Volver a la vista inicial">⌂</button>
+          <button class="tool" id="tFull" data-tip="Pantalla completa">⛶</button>
+        </div>
+        <div class="hint">Arrastra para girar · pellizca o rueda para zoom</div>
+        <div class="busy" id="busy" hidden>Armando el modelo…</div>
+      </div>
+      <div class="steps" id="steps"></div>
+    </div>
+    <aside class="side">
+      <div class="panel">
+        <h3 id="pStep">Paso</h3>
+        <p class="stepT" id="tTitle"></p>
+        <p class="stepX" id="tText"></p>
+        <ul class="facts" id="tFacts"></ul>
+        <div class="reads" id="tReads" style="margin-top:10px"></div>
+        <div class="nav"><button class="btn" id="bPrev">← Anterior</button><button class="btn pri" id="bNext">Siguiente →</button></div>
+      </div>
+      <div class="panel edit" id="editor" hidden></div>
+      <div class="panel">
+        <h3>Para tu PowerPoint</h3>
+        <div class="exp">
+          <button class="btn pri" id="xGif">🎞️ GIF animado<small>se mueve en cualquier PPT</small></button>
+          <button class="btn" id="xVid">🎬 Video<small>MP4, 6 segundos</small></button>
+          <button class="btn" id="xPng">🖼️ Imagen<small>PNG en alta</small></button>
+          <button class="btn" id="xCopy">📋 Copiar imagen<small>y pegar en la slide</small></button>
+          <button class="btn wide" id="xPptx">📊 Clase completa en PowerPoint (.pptx)</button>
+        </div>
+        <div class="prog" id="xProg" hidden><i></i></div>
+        <p class="tip">Cómo usarlo: descarga el GIF y en PowerPoint ve a Insertar → Imágenes. Se mueve solo en la presentación, sin la app.</p>
+      </div>
+      <div class="panel">
+        <h3>Buscar material</h3>
+        <form class="q" id="mForm"><input id="mIn" aria-label="Buscar material"><button class="btn sm pri">Buscar</button></form>
+        <div class="links" id="mLinks"></div>
+        <div class="thumbs" id="mThumbs"></div>
+        <button class="btn sm" id="mIdeas" style="margin-top:10px">✨ Ideas y datos para mis slides</button>
+        <div class="ideas" id="mOut"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+<script>
+/* ============ 3D engine: signed-distance organs -> surface nets mesh -> three.js ============ */
+const V3 = {
+  sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],
+  add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],
+  mul:(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+  len:a=>Math.hypot(a[0],a[1],a[2]),
+  lerp:(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
+};
+function rotInv(rx=0,ry=0,rz=0){ // inverse of R = Rz*Ry*Rx  (as row-major 3x3) = Rx^T Ry^T Rz^T
+  const cx=Math.cos(rx),sx=Math.sin(rx),cy=Math.cos(ry),sy=Math.sin(ry),cz=Math.cos(rz),sz=Math.sin(rz);
+  const R=[cz*cy, cz*sy*sx - sz*cx, cz*sy*cx + sz*sx,
+           sz*cy, sz*sy*sx + cz*cx, sz*sy*cx - cz*sx,
+           -sy,   cy*sx,            cy*cx];
+  return [R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]];
+}
+/* primitive constructors. kind: e=ellipsoid, t=tube (polyline with per-point radius), o=torus, b=rounded box */
+const P3 = {
+  E:(id,c,r,rot,color,o={})=>({k:"e",id,c,r:Array.isArray(r)?r:[r,r,r],m:rot?rotInv(...rot):null,color,...o}),
+  S:(id,c,r,color,o={})=>({k:"e",id,c,r:[r,r,r],m:null,color,...o}),
+  T:(id,pts,r,color,o={})=>({k:"t",id,pts,rs:Array.isArray(r)?r:pts.map(()=>r),color,...o}),
+  O:(id,c,R,r,rot,color,o={})=>({k:"o",id,c,R,r,m:rot?rotInv(...rot):null,color,...o}),
+  B:(id,c,h,rad,rot,color,o={})=>({k:"b",id,c,h,rad,m:rot?rotInv(...rot):null,color,...o})
+};
+function primBound(p){
+  if(p.k==="t"){ let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9]; p.pts.forEach((q,i)=>{ for(let a=0;a<3;a++){ mn[a]=Math.min(mn[a],q[a]-p.rs[i]); mx[a]=Math.max(mx[a],q[a]+p.rs[i]); } });
+    const c=V3.mul(V3.add(mn,mx),.5); return {c,R:V3.len(V3.sub(mx,c)),mn,mx}; }
+  const R = p.k==="e"?Math.max(...p.r): p.k==="o"? p.R+p.r : V3.len(p.h)+p.rad;
+  return {c:p.c,R,mn:p.c.map(v=>v-R),mx:p.c.map(v=>v+R)};
+}
+function primDist(p,x,y,z){
+  if(p.k==="t"){
+    let best=1e9; const P=p.pts, n=P.length;
+    for(let i=0;i<n-1;i++){
+      const a=P[i], b=P[i+1];
+      const bax=b[0]-a[0], bay=b[1]-a[1], baz=b[2]-a[2];
+      const pax=x-a[0], pay=y-a[1], paz=z-a[2];
+      const L=bax*bax+bay*bay+baz*baz||1e-9;
+      let h=(pax*bax+pay*bay+paz*baz)/L; h=h<0?0:h>1?1:h;
+      const dx=pax-bax*h, dy=pay-bay*h, dz=paz-baz*h;
+      const d=Math.sqrt(dx*dx+dy*dy+dz*dz)-(p.rs[i]+(p.rs[i+1]-p.rs[i])*h);
+      if(d<best) best=d;
+    }
+    return best;
+  }
+  let px=x-p.c[0], py=y-p.c[1], pz=z-p.c[2];
+  if(p.m){ const m=p.m; const X=m[0]*px+m[1]*py+m[2]*pz, Y=m[3]*px+m[4]*py+m[5]*pz, Z=m[6]*px+m[7]*py+m[8]*pz; px=X;py=Y;pz=Z; }
+  let d;
+  if(p.k==="e"){
+    const r=p.r, k0=Math.sqrt((px/r[0])**2+(py/r[1])**2+(pz/r[2])**2), k1=Math.sqrt((px/(r[0]*r[0]))**2+(py/(r[1]*r[1]))**2+(pz/(r[2]*r[2]))**2);
+    d = k1<1e-9 ? -Math.min(r[0],r[1],r[2]) : k0*(k0-1)/k1;
+  } else if(p.k==="o"){
+    const q=Math.sqrt(px*px+pz*pz)-p.R; d=Math.sqrt(q*q+py*py)-p.r;
+  } else {
+    const qx=Math.abs(px)-p.h[0], qy=Math.abs(py)-p.h[1], qz=Math.abs(pz)-p.h[2];
+    d=Math.hypot(Math.max(qx,0),Math.max(qy,0),Math.max(qz,0))+Math.min(Math.max(qx,qy,qz),0)-p.rad;
+  }
+  if(p.bump) d += p.bump*Math.sin(x*p.bf)*Math.sin(y*p.bf*1.13+1.7)*Math.sin(z*p.bf*0.91+0.6);
+  return d;
+}
+const smin=(a,b,k)=>{ const h=Math.max(k-Math.abs(a-b),0)/k; return Math.min(a,b)-h*h*k*0.25; };
+
+/* scene = {solids:[], holes:[], paint:[{c,r,color}], k:blend} */
+function makeField(scene){
+  const S=scene.solids.map(p=>({p,b:primBound(p)})), H=scene.holes.map(p=>({p,b:primBound(p)}));
+  const k=scene.k||0.35, kh=scene.kh||0.18, NEAR=0.9;
+  function f(x,y,z){
+    let u=1e9;
+    for(let i=0;i<S.length;i++){ const s=S[i]; const db=Math.hypot(x-s.b.c[0],y-s.b.c[1],z-s.b.c[2])-s.b.R; const d=db>NEAR?db:primDist(s.p,x,y,z); u = u>5e8? d : smin(u,d,s.p.k_||k); }
+    let h=1e9;
+    for(let i=0;i<H.length;i++){ const s=H[i]; const db=Math.hypot(x-s.b.c[0],y-s.b.c[1],z-s.b.c[2])-s.b.R; if(db>NEAR) continue; const d=primDist(s.p,x,y,z); h = h>5e8? d : smin(h,d,kh); }
+    if(h>5e8) return u;
+    const a=u, b=-h, kk=0.12; const hh=Math.max(kk-Math.abs(a-b),0)/kk; return Math.max(a,b)+hh*hh*kk*0.25;
+  }
+  function color(x,y,z){ // which component owns the surface here
+    for(const pt of scene.paint||[]){ if(Math.hypot(x-pt.c[0],y-pt.c[1],z-pt.c[2])<pt.r) return pt.color; }
+    let bs=1e9, cs=null, bh=1e9, ch=null;
+    for(const s of S){ const d=primDist(s.p,x,y,z); if(d<bs){ bs=d; cs=s.p; } }
+    for(const s of H){ const d=primDist(s.p,x,y,z); if(d<bh){ bh=d; ch=s.p; } }
+    if(ch && -bh > bs-0.06) return ch.color;
+    return cs?cs.color:"#cccccc";
+  }
+  function owner(x,y,z){ let bs=1e9,cs=null; for(const s of S){ const d=primDist(s.p,x,y,z); if(d<bs){bs=d;cs=s.p;} } return cs; }
+  let mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];
+  S.forEach(s=>{ for(let a=0;a<3;a++){ mn[a]=Math.min(mn[a],s.b.mn[a]); mx[a]=Math.max(mx[a],s.b.mx[a]); } });
+  return {f,color,owner,mn:mn.map(v=>v-0.3),mx:mx.map(v=>v+0.3)};
+}
+
+/* naive surface nets */
+function polygonize(field,h){
+  const {mn,mx,f}=field;
+  const nx=Math.ceil((mx[0]-mn[0])/h)+1, ny=Math.ceil((mx[1]-mn[1])/h)+1, nz=Math.ceil((mx[2]-mn[2])/h)+1;
+  const G=new Float32Array(nx*ny*nz); const I=(i,j,k)=>i+nx*(j+ny*k);
+  for(let k=0;k<nz;k++){ const z=mn[2]+k*h; for(let j=0;j<ny;j++){ const y=mn[1]+j*h; for(let i=0;i<nx;i++){
+    G[I(i,j,k)] = (i===0||j===0||k===0||i===nx-1||j===ny-1||k===nz-1) ? 1 : f(mn[0]+i*h,y,z); } } }
+  const cellV=new Int32Array((nx-1)*(ny-1)*(nz-1)).fill(-1); const C=(i,j,k)=>i+(nx-1)*(j+(ny-1)*k);
+  const pos=[];
+  const corners=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]];
+  const edges=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+  const val=new Float32Array(8);
+  for(let k=0;k<nz-1;k++) for(let j=0;j<ny-1;j++) for(let i=0;i<nx-1;i++){
+    let neg=0;
+    for(let c=0;c<8;c++){ const o=corners[c]; const v=G[I(i+o[0],j+o[1],k+o[2])]; val[c]=v; if(v<0) neg++; }
+    if(neg===0||neg===8) continue;
+    let sx=0,sy=0,sz=0,cnt=0;
+    for(const [a,b] of edges){ const va=val[a], vb=val[b]; if((va<0)===(vb<0)) continue; const t=va/(va-vb); const A=corners[a],B=corners[b];
+      sx+=A[0]+(B[0]-A[0])*t; sy+=A[1]+(B[1]-A[1])*t; sz+=A[2]+(B[2]-A[2])*t; cnt++; }
+    cellV[C(i,j,k)]=pos.length/3;
+    pos.push(mn[0]+(i+sx/cnt)*h, mn[1]+(j+sy/cnt)*h, mn[2]+(k+sz/cnt)*h);
+  }
+  const idx=[];
+  const quad=(a,b,c,d,flip)=>{ if(a<0||b<0||c<0||d<0) return; if(flip) idx.push(a,c,b,a,d,c); else idx.push(a,b,c,a,c,d); };
+  for(let k=1;k<nz-1;k++) for(let j=1;j<ny-1;j++) for(let i=1;i<nx-1;i++){
+    const v0=G[I(i,j,k)]; const s0=v0<0;
+    if(i<nx-1 && (G[I(i+1,j,k)]<0)!==s0) quad(cellV[C(i,j-1,k-1)],cellV[C(i,j,k-1)],cellV[C(i,j,k)],cellV[C(i,j-1,k)],!s0);
+    if(j<ny-1 && (G[I(i,j+1,k)]<0)!==s0) quad(cellV[C(i-1,j,k-1)],cellV[C(i-1,j,k)],cellV[C(i,j,k)],cellV[C(i,j,k-1)],!s0);
+    if(k<nz-1 && (G[I(i,j,k+1)]<0)!==s0) quad(cellV[C(i-1,j-1,k)],cellV[C(i,j-1,k)],cellV[C(i,j,k)],cellV[C(i-1,j,k)],!s0);
+  }
+  return {pos:new Float32Array(pos), idx};
+}
+
+/* ============ viewer ============ */
+function satColor(s){ // blood colour by saturation: 65 % blue -> 98 % red
+  const t=Math.max(0,Math.min(1,(s-66)/(97-66)));
+  const a=[0x46,0x63,0xc9], b=[0xd2,0x3c,0x3c];
+  const c=a.map((v,i)=>Math.round(v+(b[i]-v)*t)); return "#"+c.map(v=>v.toString(16).padStart(2,"0")).join("");
+}
+function hexRGB(h){ const n=parseInt(h.slice(1),16); return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]; }
+
+function createViewer(host, overlay){
+  const W=()=>host.clientWidth, Hh=()=>host.clientHeight;
+  const renderer=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true,stencil:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.localClippingEnabled=true;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=0.92;
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  host.prepend(renderer.domElement);
+  const scene=new THREE.Scene();
+  const BG=new THREE.Color("#f3ece0"); scene.background=BG;
+  const camera=new THREE.PerspectiveCamera(32,1,0.1,200);
+  camera.position.set(0,1.2,19);
+  const controls=new THREE.OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true; controls.dampingFactor=0.08; controls.minDistance=6; controls.maxDistance=34; controls.enablePan=false;
+  controls.target.set(0,0.4,0);
+  scene.add(new THREE.HemisphereLight(0xfff6ea,0xb9a48e,0.75));
+  const key=new THREE.DirectionalLight(0xffffff,1.25); key.position.set(6,10,9); key.castShadow=true;
+  key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40}); scene.add(key);
+  const rim=new THREE.DirectionalLight(0xffe2c4,0.55); rim.position.set(-8,4,-6); scene.add(rim);
+  const fill=new THREE.DirectionalLight(0xdfe8ff,0.35); fill.position.set(-4,-3,8); scene.add(fill);
+  const ground=new THREE.Mesh(new THREE.CircleGeometry(9,64),new THREE.ShadowMaterial({opacity:0.16}));
+  ground.rotation.x=-Math.PI/2; ground.position.y=-5.2; ground.receiveShadow=true; scene.add(ground);
+  const disc=new THREE.Mesh(new THREE.CylinderGeometry(6.2,6.4,0.35,72),new THREE.MeshStandardMaterial({color:new THREE.Color(0xe9dfcf).convertSRGBToLinear(),roughness:0.9}));
+  disc.position.y=-5.4; disc.receiveShadow=true;
+
+  const root=new THREE.Group(); scene.add(root);
+  const clip=new THREE.Plane(new THREE.Vector3(0,0,-1),100);
+  const mat=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:0.42,metalness:0,clearcoat:0.55,clearcoatRoughness:0.35,clippingPlanes:[clip],sheen:0});
+  const capMat=new THREE.MeshStandardMaterial({color:0xb4463f,roughness:0.62,metalness:0,stencilWrite:true,stencilRef:0,stencilFunc:THREE.NotEqualStencilFunc,stencilFail:THREE.ReplaceStencilOp,stencilZFail:THREE.ReplaceStencilOp,stencilZPass:THREE.ReplaceStencilOp,side:THREE.DoubleSide});
+  const cap=new THREE.Mesh(new THREE.PlaneGeometry(30,30),capMat); cap.renderOrder=1.1;
+  cap.onAfterRender=r=>r.clearStencil();
+  const stBase={depthWrite:false,depthTest:false,colorWrite:false,stencilWrite:true,stencilFunc:THREE.AlwaysStencilFunc,clippingPlanes:[clip]};
+  const backM=new THREE.MeshBasicMaterial({...stBase,side:THREE.BackSide,stencilFail:THREE.IncrementWrapStencilOp,stencilZFail:THREE.IncrementWrapStencilOp,stencilZPass:THREE.IncrementWrapStencilOp});
+  const frontM=new THREE.MeshBasicMaterial({...stBase,side:THREE.FrontSide,stencilFail:THREE.DecrementWrapStencilOp,stencilZFail:THREE.DecrementWrapStencilOp,stencilZPass:THREE.DecrementWrapStencilOp});
+  let mesh=null, backMesh=null, frontMesh=null;
+  root.add(cap); cap.visible=false;
+
+  /* blood particles */
+  const MAXP=900;
+  const pGeo=new THREE.BufferGeometry();
+  const pPos=new Float32Array(MAXP*3), pCol=new Float32Array(MAXP*3);
+  pGeo.setAttribute("position",new THREE.BufferAttribute(pPos,3)); pGeo.setAttribute("color",new THREE.BufferAttribute(pCol,3));
+  const spr=document.createElement("canvas"); spr.width=spr.height=64; { const g=spr.getContext("2d"); const gr=g.createRadialGradient(32,32,2,32,32,30); gr.addColorStop(0,"rgba(255,255,255,1)"); gr.addColorStop(.45,"rgba(255,255,255,.95)"); gr.addColorStop(1,"rgba(255,255,255,0)"); g.fillStyle=gr; g.fillRect(0,0,64,64); }
+  const pMat=new THREE.PointsMaterial({size:0.42,vertexColors:true,map:new THREE.CanvasTexture(spr),transparent:true,depthWrite:false,alphaTest:0.25,clippingPlanes:[clip],sizeAttenuation:true});
+  const points=new THREE.Points(pGeo,pMat); points.renderOrder=3; root.add(points);
+  let flows=[], parts=[];
+
+  const state={spin:true, cut:false, labels:[], focus:[], showLabels:false, cutN:[0,0,-1], cutD:0.25, time:0, flowOn:true, extraAngle:0, spinT:0};
+  let anchors={};
+
+  function setMesh(pos,idx,colors){
+    const g=new THREE.BufferGeometry();
+    g.setAttribute("position",new THREE.BufferAttribute(pos,3));
+    g.setAttribute("color",new THREE.BufferAttribute(colors,3));
+    g.setIndex(idx); g.computeVertexNormals();
+    if(mesh){ root.remove(mesh,backMesh,frontMesh); mesh.geometry.dispose(); }
+    mesh=new THREE.Mesh(g,mat); mesh.castShadow=true; mesh.renderOrder=2;
+    backMesh=new THREE.Mesh(g,backM); backMesh.renderOrder=1;
+    frontMesh=new THREE.Mesh(g,frontM); frontMesh.renderOrder=1;
+    root.add(backMesh,frontMesh,mesh);
+  }
+  function build(model,h){
+    const field=makeField(model);
+    const {pos,idx}=polygonize(field,h);
+    const col=new Float32Array(pos.length); const cache=new Map();
+    const foc=new Set(state.focus);
+    for(let i=0;i<pos.length;i+=3){
+      const hex=field.color(pos[i],pos[i+1],pos[i+2]);
+      let c=cache.get(hex); if(!c){ c=hexRGB(hex).map(v=>Math.pow(v,2.2)); cache.set(hex,c); }
+      col[i]=c[0]; col[i+1]=c[1]; col[i+2]=c[2];
+    }
+    if(foc.size){ // brighten focused components
+      for(let i=0;i<pos.length;i+=3){ const o=field.owner(pos[i],pos[i+1],pos[i+2]); if(o&&foc.has(o.id)){ col[i]=Math.min(1,col[i]*1.25+0.06); col[i+1]=Math.min(1,col[i+1]*1.25+0.05); col[i+2]=Math.min(1,col[i+2]*1.2+0.03);} }
+    }
+    setMesh(pos,idx,col);
+    anchors=model.anchors||{}; flows=model.flows||[]; parts=model.partNames||{};
+    if(model.capColor) capMat.color.set(model.capColor).convertSRGBToLinear();
+    return {verts:pos.length/3};
+  }
+  function setCut(on,n,d){
+    state.cut=on; if(n) state.cutN=n; if(d!=null) state.cutD=d;
+    clip.normal.set(...state.cutN); clip.constant = on? state.cutD : 100;
+    cap.visible=on;
+    const nn=new THREE.Vector3(...state.cutN);
+    cap.position.copy(nn.clone().multiplyScalar(-state.cutD));
+    cap.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),nn.clone().negate());
+  }
+  function placeParticles(){
+    let n=0;
+    const tt=state.time;
+    for(const fl of flows){
+      const cnt=Math.round(fl.count||0); if(!cnt) continue;
+      const L=fl.len||(fl.len=pathLen(fl.pts)); const c=hexRGB(fl.color).map(v=>Math.pow(v*0.62,2.2));
+      for(let i=0;i<cnt && n<MAXP;i++){
+        const u= state.phase!=null ? ((i+state.phase*3)/cnt)%1 : ((i/cnt)+tt*(fl.speed||0.12)*(6/L))%1;
+        const p=pathAt(fl.pts,L,u); const j=(i*7919)%13/13-0.5, jj=(i*104729)%11/11-0.5;
+        pPos[n*3]=p[0]+j*0.18; pPos[n*3+1]=p[1]+jj*0.18; pPos[n*3+2]=p[2]+(j*jj)*0.3;
+        pCol[n*3]=c[0]; pCol[n*3+1]=c[1]; pCol[n*3+2]=c[2]; n++;
+      }
+    }
+    pGeo.setDrawRange(0,state.flowOn?n:0); pGeo.attributes.position.needsUpdate=true; pGeo.attributes.color.needsUpdate=true;
+  }
+  function project(p){ const v=new THREE.Vector3(...p); root.localToWorld(v); v.project(camera); return [(v.x*.5+.5), (-v.y*.5+.5), v.z]; }
+  function drawLabels(ctx,w,h,scale=1,capture=false){
+    if(!capture && w/scale<640) scale*=0.82;
+    const RM=capture?10:62;
+    const show=state.showLabels? Object.keys(anchors) : state.focus.filter(k=>anchors[k]);
+    const pulse=0.5+0.5*Math.sin(state.time*4);
+    const items=show.map(k=>{ const p=project(anchors[k]); return {k,x:p[0]*w,y:p[1]*h,name:(parts[k]||k)}; });
+    // place label boxes to the side the anchor is on
+    const left=items.filter(i=>i.x<w/2).sort((a,b)=>a.y-b.y), right=items.filter(i=>i.x>=w/2).sort((a,b)=>a.y-b.y);
+    ctx.save(); ctx.font=`600 ${13*scale}px Inter, system-ui, sans-serif`; ctx.textBaseline="middle";
+    const lay=(arr,side)=>{ let lastY=-1e9; const gap=26*scale;
+      arr.forEach(it=>{ let y=Math.max(it.y,lastY+gap); y=Math.min(Math.max(y,22*scale),h-22*scale); lastY=y;
+        const tw=ctx.measureText(it.name).width+18*scale, bh=22*scale;
+        const bx= side<0 ? Math.max(10*scale, Math.min(it.x-60*scale-tw, w*0.22-tw/2)) : Math.min(w-RM*scale-tw, Math.max(it.x+60*scale, w*0.78-tw/2));
+        const ex= side<0? bx+tw : bx;
+        const foc=state.focus.includes(it.k);
+        ctx.strokeStyle= foc? "rgba(217,95,30,.95)":"rgba(40,32,24,.55)"; ctx.lineWidth=1.4*scale;
+        ctx.beginPath(); ctx.moveTo(it.x,it.y); ctx.lineTo(ex,y); ctx.stroke();
+        ctx.fillStyle= foc? "#d95f1e":"rgba(40,32,24,.8)"; ctx.beginPath(); ctx.arc(it.x,it.y,(foc?3.5+2*pulse:3)*scale,0,7); ctx.fill();
+        if(foc){ ctx.strokeStyle=`rgba(217,95,30,${0.5-0.4*pulse})`; ctx.lineWidth=2*scale; ctx.beginPath(); ctx.arc(it.x,it.y,(9+8*pulse)*scale,0,7); ctx.stroke(); }
+        ctx.fillStyle= foc? "#d95f1e":"rgba(255,252,246,.94)"; roundRect(ctx,bx,y-bh/2,tw,bh,bh/2); ctx.fill();
+        if(!foc){ ctx.strokeStyle="rgba(40,32,24,.18)"; ctx.lineWidth=1*scale; ctx.stroke(); }
+        ctx.fillStyle= foc? "#fff":"#2a2118"; ctx.fillText(it.name,bx+9*scale,y+0.5*scale);
+      }); };
+    lay(left,-1); lay(right,1); ctx.restore();
+  }
+  function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
+  function resize(){ const w=W(), h=Hh(); if(!w||!h) return; renderer.setSize(w,h,false); renderer.domElement.style.width=w+"px"; renderer.domElement.style.height=h+"px"; camera.aspect=w/h; camera.updateProjectionMatrix();
+    const dpr=Math.min(2,window.devicePixelRatio||1); overlay.width=w*dpr; overlay.height=h*dpr; overlay.style.width=w+"px"; overlay.style.height=h+"px"; }
+  new ResizeObserver(resize).observe(host); resize();
+  let last=performance.now(), paused=false, userBusy=false;
+  controls.addEventListener("start",()=>{ userBusy=true; });
+  controls.addEventListener("end",()=>{ setTimeout(()=>userBusy=false,2500); });
+  const hooks=[];
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(paused) return;
+    const dt=Math.min(0.05,(now-last)/1000); last=now; state.time+=dt;
+    hooks.forEach(fn=>fn(dt));
+    if(state.spin && !userBusy){ state.spinT+=dt; root.rotation.y = 0.32*Math.sin(state.spinT*0.45); }
+    controls.update(); placeParticles(); renderer.render(scene,camera);
+    const ctx=overlay.getContext("2d"); const dpr=overlay.width/Math.max(1,W()); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,overlay.width,overlay.height);
+    drawLabels(ctx,overlay.width,overlay.height,dpr);
+  }
+  requestAnimationFrame(frame);
+  function pathLen(pts){ let L=0; for(let i=1;i<pts.length;i++) L+=V3.len(V3.sub(pts[i],pts[i-1])); return L; }
+  function pathAt(pts,L,u){ let d=u*L; for(let i=1;i<pts.length;i++){ const s=V3.len(V3.sub(pts[i],pts[i-1])); if(d<=s) return V3.lerp(pts[i-1],pts[i],d/s); d-=s; } return pts[pts.length-1]; }
+
+  /* offline frame rendering for exports */
+  let capSave=null;
+  function beginCapture(w,h){ paused=true; capSave={a:root.rotation.y,t:state.time,w:W(),h:Hh()}; renderer.setPixelRatio(1); renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+  function captureFrame(w,h,{angle=null,time=null,phase=null,into=null}={}){
+    if(angle!=null) root.rotation.y=angle; if(time!=null) state.time=time; state.phase=phase;
+    controls.update(); placeParticles(); renderer.render(scene,camera);
+    const c=into||document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d");
+    x.drawImage(renderer.domElement,0,0,w,h); drawLabels(x,w,h,w/900,true); return c;
+  }
+  function endCapture(){ if(!capSave) return; state.phase=null; renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); renderer.setSize(capSave.w,capSave.h,false); camera.aspect=capSave.w/capSave.h; camera.updateProjectionMatrix(); root.rotation.y=capSave.a; state.time=capSave.t; capSave=null; paused=false; last=performance.now(); }
+  return {state,build,setCut,renderer,camera,controls,root,beginCapture,captureFrame,endCapture,hooks,
+    pause:v=>{paused=v; last=performance.now();},
+    resetView:()=>{ camera.position.set(0,1.2,19); controls.target.set(0,0.4,0); root.rotation.y=0; state.spinT=0; controls.update(); },
+    setCam:(p,t)=>{ camera.position.set(...p); if(t) controls.target.set(...t); controls.update(); },
+    canvas:renderer.domElement, frameCanvas:(w,h)=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; const x=c.getContext("2d"); x.drawImage(renderer.domElement,0,0,w,h); x.drawImage(overlay,0,0,w,h); return c; }};
+}
+
+/* ============ organ models ============ */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const NUM = ["vsd","ps","ov","rvh","coa","pda","patch","spell","labels","flow","cut"];
+const FIG0 = {vsd:0,ps:0,ov:0,rvh:0,coa:0,pda:0,patch:0,spell:0,labels:0,flow:1,cut:1,focus:[]};
+const PARTS = {
+  ra:"Aurícula derecha", la:"Aurícula izquierda", rv:"Ventrículo derecho", lv:"Ventrículo izquierdo",
+  pa:"Arteria pulmonar", ao:"Aorta", svc:"Vena cava superior", ivc:"Vena cava inferior",
+  pv:"Venas pulmonares", rvot:"Salida del VD", vsd:"CIV", septum:"Tabique", pda:"Ductus",
+  coa:"Coartación", rvh:"Pared del VD", patch:"Parche", tv:"Tricúspide", mv:"Mitral"
+};
+function normFig(f){ const o={...FIG0,...(f||{})}; NUM.forEach(k=>{ if(typeof f?.[k]==="boolean") o[k]=f[k]?1:0; o[k]=clamp(+o[k]||0,0,1); }); if(f&&f.cut==null) o.cut=1; if(f&&f.flow==null) o.flow=1;
+  o.focus=Array.isArray(o.focus)?o.focus.filter(x=>PARTS[x]):[]; return o; }
+
+function physio(f){
+  const vsd = f.vsd*(1-f.patch);
+  const n = vsd>0.15 ? clamp((f.ps-0.45)/0.55,0,1)*clamp(vsd/0.5,0,1) : 0;
+  let lr = vsd>0.15 && n<0.02 ? Math.max(0, vsd*(1-1.5*f.ps)) : 0;
+  const lrP = f.pda*(n>0.02?0:0.4);
+  const venous = 70 - 8*f.spell;
+  const rvSat = Math.min(90, venous + 18*lr);
+  const paSat = Math.min(92, rvSat + 10*lrP);
+  const aoSat = 98 - 30*n - 12*f.spell*(n>0?1:0);
+  const qpqs = n>0.02 ? Math.max(0.3, 1 - 0.45*n - 0.2*f.spell) : 1 + 1.6*lr + 1.3*lrP;
+  const bigVsd = vsd>0.4;
+  let pRV = (bigVsd && (f.ps>0.4 || lr>0.45)) ? 100 : 25 + 75*f.ps + 50*lr;
+  pRV = Math.min(pRV, 110) + 4*f.rvh*(f.ps>0.2?1:0);
+  const pPA = f.ps>0.4 ? Math.max(12, 25-12*f.ps) : (bigVsd ? Math.min(pRV,100) : 25 + 50*lr) + 30*lrP;
+  const grad = 60*f.coa;
+  return {vsd,n,lr,lrP,venous,rvSat,paSat,aoSat,qpqs,pRV,pPA,grad};
+}
+function readouts(f){ const P=physio(f); const r=[["SatO₂ aorta",Math.round(P.aoSat)+" %"],["SatO₂ AP",Math.round(P.paSat)+" %"],["Qp:Qs",P.qpqs.toFixed(1).replace(".",",")],["P sist. VD",Math.round(P.pRV)+" mmHg"],["P sist. AP",Math.round(P.pPA)+" mmHg"]];
+  if(f.coa>0.05) r.push(["Gradiente CoA",Math.round(P.grad)+" mmHg"]); return r; }
+
+const COL={vent:"#c24a43", atr:"#d4766c", ao:"#d63b36", pa:"#4f6fd0", vein:"#5468c2", pv:"#d4473f", fat:"#e6c48a", patch:"#f4efe4"};
+function heartModel(f){
+  const {E,T,S}=P3; const P=physio(f);
+  const vsd=f.vsd*(1-f.patch), ps=f.ps, ov=f.ov, rvh=f.rvh, coa=f.coa, pda=f.pda;
+  const rootX=0.35-0.62*ov;
+  const VSDC=[0.12,0.15,0.2];
+  const aoPts=[[rootX,0.6,-0.05],[rootX-0.12,2.3,0.15],[0.2,3.85,-0.25],[1.15,4.5,-1.15],[2.0,4.1,-2.15],[2.25,2.6,-2.75],[2.3,-0.4,-2.8]];
+  const cw=1-0.6*coa;
+  const solids=[
+    E("lv",[1.25,-0.95,-0.35],[2.0,2.85,2.0],[0,0,0.55],COL.vent),
+    E("rv",[-0.85,-0.6,0.45],[1.95*(1+0.05*rvh),2.5,1.7*(1+0.08*rvh)],[0,0,0.45],COL.vent),
+    E("ra",[-2.3,1.45,0.1],[1.45,1.35,1.35],null,COL.atr),
+    E("la",[1.05,1.75,-0.7],[1.55,1.15,1.25],null,COL.atr),
+    T("rvot",[[-0.95,0.0,0.75],[-0.55,0.8,1.2]],0.78,COL.vent),
+    T("ao",aoPts,[0.78,0.76,0.72,0.68,0.62*cw,0.62,0.6],COL.ao),
+    T("pa",[[-0.55,0.7,1.2],[0.0,2.45,1.3],[0.7,3.35,0.5]],[0.7,0.68,0.66],COL.pa),
+    T("pa",[[0.7,3.35,0.5],[1.85,3.45,-0.5],[2.7,3.2,-0.9]],[0.5,0.46,0.42],COL.pa),
+    T("pa",[[0.7,3.35,0.5],[-0.3,3.45,-0.95],[-1.7,3.25,-1.0]],[0.5,0.46,0.42],COL.pa),
+    T("svc",[[-2.45,4.4,0.0],[-2.4,2.2,0.05]],0.52,COL.vein),
+    T("ivc",[[-2.2,-2.4,-0.25],[-2.3,0.4,0.0]],0.56,COL.vein),
+    T("pv",[[2.95,2.3,-1.5],[1.9,1.95,-1.05]],0.3,COL.pv), T("pv",[[2.95,1.3,-1.45],[1.9,1.5,-1.0]],0.3,COL.pv),
+    T("pv",[[-0.75,2.35,-1.6],[0.25,1.95,-1.1]],0.3,COL.pv), T("pv",[[-0.75,1.35,-1.55],[0.25,1.5,-1.05]],0.3,COL.pv)
+  ];
+  if(pda>0.04) solids.push(T("pda",[[1.55,3.5,-0.25],[1.95,3.95,-1.75]],0.14+0.2*pda,COL.ao));
+  if(f.patch>0.05 && f.vsd>0.05) solids.push(S("patch",VSDC,0.22+0.32*f.vsd,COL.patch));
+  const ext=(a,b,s=0.6)=>{ const d=V3.sub(b,a), L=V3.len(d)||1; return V3.add(b,V3.mul(d,s/L)); };
+  const lvC=satColor(98), rvC=satColor(P.rvSat), vC=satColor(P.venous), aoC=satColor(P.aoSat), paC=satColor(P.paSat);
+  const rvotR=0.52*(1-0.75*ps);
+  const holes=[
+    E("lv",[1.35,-1.05,-0.35],[1.15,2.1,1.15],[0,0,0.55],lvC),
+    E("rv",[-1.05,-0.62,0.5],[1.32-0.42*rvh,1.95-0.3*rvh,1.12-0.38*rvh],[0,0,0.45],rvC),
+    E("ra",[-2.3,1.45,0.1],[1.08,0.98,0.98],null,vC),
+    E("la",[1.05,1.75,-0.7],[1.18,0.82,0.92],null,lvC),
+    T("tv",[[-1.95,0.95,0.25],[-1.35,0.15,0.45]],0.5,vC),
+    T("mv",[[0.95,1.2,-0.6],[1.15,0.35,-0.45]],0.5,lvC),
+    T("rvot",[[-1.05,-0.05,0.72],[-0.6,0.8,1.2],[-0.35,1.35,1.25]],[0.55*(1-0.4*ps),rvotR,0.5*(1-0.55*ps)],rvC),
+    T("pa",[[-0.35,1.35,1.25],[0.0,2.45,1.3],[0.7,3.35,0.5]],[0.5*(1-0.55*ps),0.5,0.48],paC),
+    T("pa",[[0.7,3.35,0.5],[1.85,3.45,-0.5],ext([1.85,3.45,-0.5],[2.7,3.2,-0.9])],[0.32,0.3,0.28],paC),
+    T("pa",[[0.7,3.35,0.5],[-0.3,3.45,-0.95],ext([-0.3,3.45,-0.95],[-1.7,3.25,-1.0])],[0.32,0.3,0.28],paC),
+    T("ao",[[0.95,-0.15,-0.2],[rootX,0.6,-0.05]],0.5,aoC),
+    T("ao",[...aoPts.slice(0,6),ext(aoPts[5],aoPts[6])],[0.56,0.55,0.52,0.48,0.44*(1-0.72*coa),0.42,0.42],aoC),
+    T("svc",[[-2.45,4.9,0.0],[-2.35,1.6,0.1]],0.36,vC),
+    T("ivc",[[-2.18,-2.9,-0.25],[-2.3,1.0,0.05]],0.38,vC),
+    T("pv",[[3.4,2.45,-1.65],[1.6,1.9,-0.95]],0.18,lvC), T("pv",[[3.4,1.25,-1.6],[1.6,1.55,-0.95]],0.18,lvC),
+    T("pv",[[-1.2,2.4,-1.75],[0.5,1.9,-1.0]],0.18,lvC), T("pv",[[-1.2,1.3,-1.7],[0.5,1.55,-1.0]],0.18,lvC)
+  ];
+  if(ov>0.25) holes.push(T("ao",[[-0.55,-0.25,0.35],[rootX,0.6,-0.05]],0.3+0.2*ov,aoC));
+  if(vsd>0.04) holes.push(S("vsd",VSDC,0.16+0.42*vsd,satColor((P.n>0.02?P.venous:98)*0.5+P.rvSat*0.5)));
+  if(pda>0.04) holes.push(T("pda",[[1.4,3.45,-0.05],[2.05,4.05,-2.0]],0.05+0.13*pda,paC));
+  const paint=[];
+  // flows
+  const venPath=(start)=>[...start,[-2.3,1.3,0.12],[-1.75,0.65,0.3],[-1.25,-0.5,0.5],[-1.2,-1.4,0.5],[-0.9,-0.6,0.6],[-0.85,0.25,0.85],[-0.4,1.4,1.25],[0.0,2.45,1.3],[0.7,3.35,0.5]];
+  const kV=f.flow? 1:0;
+  const flows=[
+    {pts:venPath([[-2.42,4.8,0.0],[-2.4,2.4,0.05]]),color:vC,count:kV*70*Math.max(.35,1-0.6*P.n),speed:0.13},
+    {pts:venPath([[-2.18,-2.8,-0.25],[-2.28,0.2,0.0]]),color:vC,count:kV*55*Math.max(.35,1-0.6*P.n),speed:0.13},
+    {pts:[[0.7,3.35,0.5],[1.85,3.45,-0.5],[2.7,3.2,-0.9]],color:paC,count:kV*16*Math.max(.3,P.qpqs/1.6),speed:0.1},
+    {pts:[[0.7,3.35,0.5],[-0.3,3.45,-0.95],[-1.7,3.25,-1.0]],color:paC,count:kV*16*Math.max(.3,P.qpqs/1.6),speed:0.1},
+    {pts:[[3.3,2.4,-1.6],[1.05,1.75,-0.7],[1.05,0.8,-0.5],[1.4,-0.6,-0.3],[1.8,-2.2,-0.35],[1.2,-0.9,-0.3],[0.9,-0.1,-0.15],[rootX,0.65,-0.05],...aoPts.slice(1)],color:aoC,count:kV*85*Math.min(1.6,0.7+0.3*P.qpqs),speed:0.13},
+    {pts:[[-1.1,1.3,-1.7],[1.05,1.75,-0.7],[1.05,0.8,-0.5],[1.4,-0.6,-0.3],[1.8,-2.2,-0.35],[1.2,-0.9,-0.3],[0.9,-0.1,-0.15],[rootX,0.65,-0.05],...aoPts.slice(1)],color:aoC,count:kV*40,speed:0.13}
+  ];
+  if(P.lr>0.02) flows.push({pts:[[1.4,-1.2,-0.3],[0.9,-0.2,0.0],VSDC,[-0.7,-0.1,0.6],[-0.85,0.25,0.85],[-0.4,1.4,1.25],[0.0,2.45,1.3],[0.7,3.35,0.5]],color:lvC,count:kV*60*P.lr,speed:0.16});
+  if(P.n>0.02) flows.push({pts:[[-1.2,-1.3,0.5],[-0.6,-0.4,0.4],VSDC,[rootX,0.65,-0.05],...aoPts.slice(1)],color:vC,count:kV*80*P.n,speed:0.14});
+  if(P.lrP>0.02) flows.push({pts:[[2.0,4.1,-2.15],[1.95,3.95,-1.75],[1.55,3.5,-0.25],[0.7,3.35,0.5],[-0.3,3.45,-0.95]],color:aoC,count:kV*30*P.lrP/0.4,speed:0.12});
+  const anchors={ra:[-2.5,1.45,0.2],la:[1.1,1.85,-0.4],rv:[-1.2,-1.0,0.3],lv:[1.6,-1.4,-0.2],ao:[0.3,3.95,-0.25],pa:[0.05,2.55,1.25],
+    svc:[-2.45,3.8,0.0],ivc:[-2.25,-1.9,-0.1],pv:[2.7,2.2,-1.4],rvot:[-0.65,0.7,1.0],septum:[0.25,-1.1,0.15],tv:[-1.65,0.55,0.35],mv:[1.05,0.75,-0.5],rvh:[-2.45,-0.8,0.45]};
+  if(vsd>0.04||f.patch>0.05) anchors.vsd=VSDC;
+  if(f.patch>0.05) anchors.patch=VSDC;
+  if(pda>0.04) anchors.pda=[1.75,3.75,-1.0];
+  if(coa>0.04) anchors.coa=[2.0,4.1,-2.15];
+  return {solids,holes,paint,flows,anchors,partNames:PARTS,k:0.42,kh:0.16,capColor:"#dd9a8c",cut:{n:[0,0,-1],d:0.22}};
+}
+
+/* ---------- generic organ models (built-in presets and Claude-built specs) ---------- */
+function organModel(spec,fig){
+  const hide=new Set(fig?.hide||[]);
+  const solids=[], holes=[], anchors={}, names={};
+  for(const p of spec.parts||[]){
+    if(hide.has(p.id)) continue;
+    names[p.id]=p.name||p.id;
+    const o={bump:p.bump||0,bf:p.bf||5};
+    let prim;
+    const rot=p.rot?p.rot.map(Number):null;
+    if(p.shape==="tube") prim=P3.T(p.id,p.pts,p.r,p.color,o);
+    else if(p.shape==="torus") prim=P3.O(p.id,p.c,p.R||1,p.r||0.2,rot,p.color,o);
+    else if(p.shape==="box") prim=P3.B(p.id,p.c,p.h||[1,1,1],p.rad||0.1,rot,p.color,o);
+    else prim=P3.E(p.id,p.c,p.r,rot,p.color,o);
+    (p.hole?holes:solids).push(prim);
+    if(p.hollow && !p.hole){
+      const t=+p.hollow, lin=p.lining||shade(p.color,-0.25);
+      let h=null;
+      if(prim.k==="t"){ const rs=prim.rs.map(r=>Math.max(0.05,r-t)); h=P3.T(p.id,extendTube(p.pts,0.4),[rs[0],...rs,rs[rs.length-1]],lin); }
+      else if(prim.k==="e") h=P3.E(p.id,p.c,prim.r.map(r=>Math.max(0.08,r-t)),rot,lin);
+      if(h) holes.push(h);
+    }
+    anchors[p.id]=p.anchor||labelPoint(p);
+  }
+  return {solids,holes,paint:[],flows:[],anchors,partNames:names,k:spec.k||0.25,kh:0.12,capColor:spec.capColor||"#c98e7c",cut:spec.cut||{n:[0,0,-1],d:0}};
+}
+function extendTube(pts,s){ if(pts.length<2) return pts; const a=pts[0],b=pts[1],y=pts[pts.length-2],z=pts[pts.length-1];
+  const d0=V3.sub(a,b),L0=V3.len(d0)||1, d1=V3.sub(z,y),L1=V3.len(d1)||1; return [V3.add(a,V3.mul(d0,s/L0)),...pts,V3.add(z,V3.mul(d1,s/L1))]; }
+function labelPoint(p){ if(p.shape==="tube"){ const m=p.pts[Math.floor(p.pts.length/2)]; return m; } const r=Array.isArray(p.r)?p.r:[p.r,p.r,p.r]; return [p.c[0],p.c[1]+0.3*r[1],p.c[2]+0.75*(r[2]||r[0])]; }
+function shade(hex,amt){ const c=hexRGB(hex||"#cccccc").map(v=>clamp(v+(amt<0?v*amt:(1-v)*amt),0,1)); return "#"+c.map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join(""); }
+
+const ORGANS = {
+  pulmones:{name:"Pulmones y vía aérea",cut:{n:[0,0,-1],d:0},capColor:"#e3a1a3",k:0.3,parts:[
+    {id:"pd",name:"Pulmón derecho",shape:"ellipsoid",c:[-1.95,0,0],r:[1.55,2.9,1.5],rot:[0,0,-0.08],color:"#e9959a",bump:0.04,bf:4},
+    {id:"pi",name:"Pulmón izquierdo",shape:"ellipsoid",c:[1.95,-0.1,0],r:[1.4,2.8,1.45],rot:[0,0,0.08],color:"#e48c92",bump:0.04,bf:4},
+    {id:"tra",name:"Tráquea",shape:"tube",pts:[[0,5.2,0.2],[0,2.7,0.1]],r:0.38,color:"#efe2cc",hollow:0.12,lining:"#d98b86"},
+    {id:"bpd",name:"Bronquio principal derecho",shape:"tube",pts:[[0,2.7,0.1],[-1.1,1.8,0.1],[-1.8,0.9,0.05]],r:[0.3,0.26,0.2],color:"#efe2cc",hollow:0.09,lining:"#d98b86"},
+    {id:"bpi",name:"Bronquio principal izquierdo",shape:"tube",pts:[[0,2.7,0.1],[1.2,1.95,0.1],[1.85,0.8,0.05]],r:[0.28,0.24,0.19],color:"#efe2cc",hollow:0.09,lining:"#d98b86"},
+    {id:"br1",name:"Bronquios lobares",shape:"tube",pts:[[-1.8,0.9,0.05],[-2.4,-0.6,0.1],[-2.5,-1.8,0.1]],r:[0.17,0.13,0.09],color:"#f1e6d4",hole:true},
+    {id:"br2",name:"Bronquios lobares",shape:"tube",pts:[[1.85,0.8,0.05],[2.3,-0.7,0.05],[2.4,-1.8,0.05]],r:[0.16,0.12,0.08],color:"#f1e6d4",hole:true},
+    {id:"br3",name:"Bronquio superior",shape:"tube",pts:[[-1.6,1.2,0.05],[-2.3,2.0,0.05]],r:[0.14,0.09],color:"#f1e6d4",hole:true},
+    {id:"br4",name:"Bronquio superior",shape:"tube",pts:[[1.7,1.1,0.05],[2.2,2.0,0.05]],r:[0.13,0.08],color:"#f1e6d4",hole:true},
+    {id:"fis",name:"Cisura oblicua",shape:"box",c:[-2.0,-0.2,0],h:[1.8,0.02,1.8],rad:0.02,rot:[0,0,0.55],color:"#b56c70",hole:true}]},
+  rinon:{name:"Riñón",cut:{n:[0,0,-1],d:0},capColor:"#9c3b35",k:0.35,parts:[
+    {id:"cor",name:"Corteza renal",shape:"ellipsoid",c:[0.4,0,0],r:[1.7,2.7,1.15],color:"#a8433b"},
+    {id:"hil",name:"Hilio",shape:"ellipsoid",c:[-1.75,0,0],r:[0.95,1.15,1.6],color:"#a8433b",hole:true},
+    {id:"pel",name:"Pelvis renal",shape:"ellipsoid",c:[-0.35,0,0],r:[0.75,0.95,0.42],color:"#ecd27f",hole:true},
+    {id:"cal1",name:"Cálices",shape:"tube",pts:[[-0.3,0.4,0],[0.5,1.5,0]],r:[0.3,0.22],color:"#ecd27f",hole:true},
+    {id:"cal2",name:"Cálices",shape:"tube",pts:[[-0.3,-0.4,0],[0.5,-1.5,0]],r:[0.3,0.22],color:"#ecd27f",hole:true},
+    {id:"cal3",name:"Cálices",shape:"tube",pts:[[0,0,0],[0.9,0.1,0]],r:[0.3,0.22],color:"#ecd27f",hole:true},
+    {id:"ure",name:"Uréter",shape:"tube",pts:[[-0.9,-0.4,0],[-1.6,-1.6,0.1],[-1.7,-4.4,0.2]],r:[0.3,0.2,0.18],color:"#efd99a",hollow:0.07},
+    {id:"art",name:"Arteria renal",shape:"tube",pts:[[-0.7,0.55,0.25],[-2.4,0.8,0.4],[-3.9,0.7,0.4]],r:[0.24,0.22,0.22],color:"#d63b36"},
+    {id:"ven",name:"Vena renal",shape:"tube",pts:[[-0.7,0.1,0.45],[-2.4,0.15,0.7],[-3.9,0.0,0.7]],r:[0.3,0.28,0.28],color:"#4f68c6"},
+    {id:"sup",name:"Glándula suprarrenal",shape:"ellipsoid",c:[0.6,2.75,-0.1],r:[1.0,0.45,0.55],rot:[0,0,-0.25],color:"#e0a24a"}]},
+  cerebro:{name:"Cerebro",cut:{n:[0,0,-1],d:0.3},capColor:"#d9b3a6",k:0.3,parts:[
+    {id:"hd",name:"Hemisferio derecho",shape:"ellipsoid",c:[-1.05,0.7,0],r:[1.15,1.75,2.5],color:"#e7b0aa",bump:0.07,bf:5.5},
+    {id:"hi",name:"Hemisferio izquierdo",shape:"ellipsoid",c:[1.05,0.7,0],r:[1.15,1.75,2.5],color:"#e2a8a2",bump:0.07,bf:5.5},
+    {id:"cer",name:"Cerebelo",shape:"ellipsoid",c:[0,-1.0,-1.75],r:[1.65,0.85,0.95],color:"#d79891",bump:0.03,bf:9},
+    {id:"tro",name:"Tronco encefálico",shape:"tube",pts:[[0,0.2,-0.4],[0,-1.2,-0.9],[0,-3.0,-1.2]],r:[0.55,0.45,0.38],color:"#e9c3b2"},
+    {id:"vl",name:"Ventrículos laterales",shape:"ellipsoid",c:[-0.55,0.95,0.1],r:[0.22,0.32,1.25],color:"#8fc1e6",hole:true},
+    {id:"vl2",name:"Ventrículos laterales",shape:"ellipsoid",c:[0.55,0.95,0.1],r:[0.22,0.32,1.25],color:"#8fc1e6",hole:true},
+    {id:"cc",name:"Cuerpo calloso",shape:"tube",pts:[[0,1.25,1.4],[0,1.55,0],[0,1.3,-1.3]],r:0.2,color:"#f3ece2"}]},
+  ojo:{name:"Ojo",cut:{n:[-1,0,0],d:0},cam:[12,1.5,10],capColor:"#efe6d8",k:0.2,parts:[
+    {id:"esc",name:"Esclera",shape:"ellipsoid",c:[0,0.6,0],r:[2.2,2.2,2.25],color:"#f3eee6",hollow:0.18,lining:"#d4574a"},
+    {id:"cor",name:"Córnea",shape:"ellipsoid",c:[0,0.6,1.75],r:[1.0,1.0,0.75],color:"#b9d6ee"},
+    {id:"iris",name:"Iris",shape:"torus",c:[0,0.6,1.62],R:0.8,r:0.12,rot:[Math.PI/2,0,0],color:"#4f8a6a"},
+    {id:"cri",name:"Cristalino",shape:"ellipsoid",c:[0,0.6,1.15],r:[0.78,0.78,0.38],color:"#efe0a0"},
+    {id:"vit",name:"Humor vítreo",shape:"ellipsoid",c:[0,0.6,-0.1],r:[1.75,1.75,1.65],color:"#d6e7ef",hole:true},
+    {id:"nop",name:"Nervio óptico",shape:"tube",pts:[[0,0.4,-2.0],[0.3,0.2,-3.0],[0.7,0.0,-4.4]],r:0.48,color:"#ead2b2"},
+    {id:"mus",name:"Músculo recto superior",shape:"tube",pts:[[0,2.75,0.8],[0,2.9,-1.0],[0.3,1.6,-3.6]],r:[0.22,0.3,0.25],color:"#b84a42"}]}
+};
+
+const N = (o)=>normFig(o);
+const TOF = {vsd:.8,ps:.75,ov:1,rvh:1};
+const BUILT = [
+ {id:"normal", icon:"🫀", model:"heart", title:"El corazón normal", subtitle:"Circulación y presiones de referencia", cover:5, steps:[
+  {title:"Las cuatro cámaras", text:"El corazón tiene dos aurículas que reciben la sangre y dos ventrículos que la impulsan. El tabique separa el lado derecho, con sangre venosa, del izquierdo, con sangre oxigenada.", facts:[["FC lactante","100–160 lpm"],["FC escolar","70–120 lpm"],["Grosor pared VI vs VD","≈ 2–3 : 1 después del 1er mes"]], fig:N({labels:1,flow:0,cut:0})},
+  {title:"Retorno venoso", text:"La sangre pobre en oxígeno llega por las venas cavas a la aurícula derecha. Su saturación ronda el 70 %.", facts:[["SatO₂ venosa mixta","≈ 65–75 %"],["Presión AD","2–6 mmHg"]], fig:N({focus:["svc","ivc","ra"]})},
+  {title:"Hacia los pulmones", text:"La aurícula derecha pasa la sangre al ventrículo derecho por la tricúspide. El VD la impulsa a la arteria pulmonar con baja presión.", facts:[["Presión VD","≈ 25/4 mmHg"],["Presión AP","≈ 25/10 mmHg"]], fig:N({focus:["tv","rv","rvot","pa"]})},
+  {title:"Vuelve oxigenada", text:"En los pulmones la sangre capta oxígeno y regresa por las venas pulmonares a la aurícula izquierda. Llega con cerca de 98 % de saturación.", facts:[["SatO₂ venas pulmonares","≈ 97–99 %"],["Presión AI","4–8 mmHg"]], fig:N({focus:["pv","la","mv"]})},
+  {title:"Al cuerpo", text:"El ventrículo izquierdo, de pared más gruesa, eyecta hacia la aorta con presión sistémica. En un escolar la sistólica ronda los 100 mmHg.", facts:[["Presión VI","≈ 100/8 mmHg"],["Presión aórtica","≈ 100/60 mmHg"]], fig:N({focus:["lv","ao"]})},
+  {title:"Dos circuitos en serie", text:"La circulación pulmonar y la sistémica van en serie, así que el flujo pulmonar iguala al sistémico (Qp:Qs = 1). Cualquier comunicación entre ambos lados rompe ese equilibrio.", facts:[["Qp:Qs","1,0"],["Resistencia pulmonar","≈ 1/10 de la sistémica"]], fig:N({labels:1})}
+ ]},
+ {id:"civ", icon:"🔴", model:"heart", title:"Comunicación interventricular", subtitle:"Cortocircuito izquierda → derecha", cover:3, steps:[
+  {title:"Punto de partida", text:"Partimos de un corazón normal: el VD trabaja a baja presión y el VI a presión sistémica. Fíjate en la saturación del VD, cerca de 70 %.", facts:[["P VD / P VI","25 / 100 mmHg"]], fig:N({labels:1})},
+  {title:"Aparece el defecto", text:"La CIV es un orificio en el tabique interventricular. Es la cardiopatía congénita más frecuente.", facts:[["Frecuencia","≈ 20–30 % de las cardiopatías congénitas"],["Tipo más común","Perimembranosa (≈ 70–80 %)"]], fig:N({vsd:.8,flow:0,focus:["vsd","septum"]})},
+  {title:"Cortocircuito izquierda → derecha", text:"Como la presión del VI supera a la del VD, sangre oxigenada cruza al lado derecho. La saturación del VD sube: es el salto oximétrico.", facts:[["Salto oximétrico","≥ 5–7 % entre AD y VD"],["Soplo","Holosistólico, borde paraesternal izq. bajo"]], fig:N({vsd:.8,focus:["vsd","rv"]})},
+  {title:"Hiperflujo pulmonar", text:"Los pulmones reciben más sangre que el cuerpo. Esa sangre extra vuelve a la AI y al VI, que se sobrecargan y dilatan.", facts:[["CIV significativa","Qp:Qs > 1,5–2"],["Sobrecarga","Volumen de AI y VI"]], fig:N({vsd:.8,focus:["pa","la","lv"],labels:1})},
+  {title:"Clínica", text:"Las CIV grandes dan insuficiencia cardíaca a las pocas semanas, cuando cae la resistencia pulmonar. Sin tratamiento, el hiperflujo puede causar hipertensión pulmonar irreversible.", facts:[["Signos","Taquipnea, sudoración al comer, mal incremento de peso"],["Complicación tardía","Síndrome de Eisenmenger"]], fig:N({vsd:.8,focus:["pa"]})},
+  {title:"Cierre con parche", text:"Muchas CIV pequeñas cierran solas. Las grandes se cierran con un parche quirúrgico, o con dispositivo en casos seleccionados, y el flujo vuelve a la normalidad.", facts:[["Edad habitual de cirugía","3–6 meses si hay IC refractaria"],["Cierre espontáneo","Frecuente en CIV musculares pequeñas"]], fig:N({vsd:.8,patch:1,focus:["patch"]})}
+ ]},
+ {id:"fallot", icon:"💙", model:"heart", title:"Tetralogía de Fallot", subtitle:"Cuatro alteraciones, una cianosis", cover:5, steps:[
+  {title:"Las cuatro alteraciones", text:"La tetralogía combina estenosis pulmonar, CIV, aorta cabalgante e hipertrofia del VD. Todas nacen de un desplazamiento anterior del tabique infundibular.", facts:[["Frecuencia","≈ 7–10 % de las cardiopatías congénitas"],["Cianótica más frecuente","Después del período neonatal"]], fig:N({...TOF,flow:0,focus:["rvot","vsd","ao","rvh"]})},
+  {title:"1 · Estenosis pulmonar", text:"El tracto de salida del VD se estrecha. Al ventrículo derecho le cuesta más vaciarse hacia la arteria pulmonar.", facts:[["Nivel","Infundibular y/o valvular"],["Soplo","Eyectivo, borde paraesternal izq. alto"]], fig:N({ps:.75,flow:0,focus:["rvot"]})},
+  {title:"2 · CIV", text:"Se suma una CIV grande, no restrictiva, que iguala las presiones de ambos ventrículos.", facts:[["Tipo","Por mal alineamiento, subaórtica"]], fig:N({ps:.75,vsd:.8,flow:0,focus:["vsd"]})},
+  {title:"3 · Aorta cabalgante", text:"La aorta se desplaza y queda montada sobre la CIV, así que recibe sangre de ambos ventrículos.", facts:[["Cabalgamiento típico","< 50 % sobre el VD"]], fig:N({ps:.75,vsd:.8,ov:1,flow:0,focus:["ao"]})},
+  {title:"4 · Hipertrofia del VD", text:"El VD trabaja contra presión sistémica y engrosa su pared. En la radiografía da la silueta de corazón en bota.", facts:[["ECG","Desviación del eje a la derecha, HVD"],["Rx","Corazón en bota, flujo pulmonar disminuido"]], fig:N({...TOF,flow:0,focus:["rvh"]})},
+  {title:"Cortocircuito derecha → izquierda", text:"Con la salida pulmonar obstruida, parte de la sangre venosa cruza la CIV hacia la aorta. Resultado: cianosis con saturaciones de 75–85 %.", facts:[["SatO₂ típica","≈ 75–85 %"],["Grado de cianosis","Depende de la estenosis pulmonar"]], fig:N({...TOF,focus:["vsd","ao"],labels:1})},
+  {title:"Crisis hipoxémica", text:"El llanto o la deshidratación aumentan el espasmo infundibular y el cortocircuito, y la saturación cae bruscamente. Se maneja con posición rodillas-pecho, oxígeno, morfina, volumen y fenilefrina.", facts:[["Pico de edad","2–4 meses"],["Por qué sirve rodillas-pecho","Sube la resistencia sistémica"]], fig:N({...TOF,ps:1,spell:1,focus:["rvot"]})},
+  {title:"Corrección completa", text:"Se cierra la CIV con un parche que dirige el VI a la aorta y se amplía el tracto de salida del VD. La saturación se normaliza.", facts:[["Edad habitual","3–12 meses"],["Seguimiento","Insuficiencia pulmonar a largo plazo"]], fig:N({vsd:.8,ov:1,rvh:.6,ps:.1,patch:1,focus:["patch","rvot"]})}
+ ]},
+ {id:"coa", icon:"🟠", model:"heart", title:"Coartación de aorta", subtitle:"Un estrechamiento en el istmo", cover:2, steps:[
+  {title:"La aorta normal", text:"La aorta sale del VI, forma el arco y baja por detrás del corazón. El istmo es el tramo justo después de la subclavia izquierda.", facts:[["Frecuencia","≈ 5–8 % de las cardiopatías congénitas"]], fig:N({labels:0,cut:0,focus:["ao"]})},
+  {title:"Aparece el estrechamiento", text:"En la coartación el istmo se estrecha como si lo apretaran con un cinturón. Al VI le cuesta más empujar la sangre.", facts:[["Ubicación típica","Yuxtaductal, frente al ductus"],["Asociación","Válvula aórtica bicúspide ≈ 50–60 %"]], fig:N({coa:.85,cut:0,focus:["coa"]})},
+  {title:"Gradiente de presión", text:"Antes de la estrechez la presión sube y después baja. Por eso los brazos tienen más presión que las piernas.", facts:[["Signo clásico","Pulsos femorales débiles o ausentes"],["Diferencia brazo–pierna","> 20 mmHg sugiere CoA"]], fig:N({coa:.85,focus:["coa","lv"]})},
+  {title:"Recién nacido grave", text:"Si la coartación es crítica, la circulación de las piernas depende del ductus. Cuando el ductus se cierra aparece shock.", facts:[["Tratamiento inicial","Prostaglandina E1"],["Tamizaje","Oximetría pre y posductal"]], fig:N({coa:1,pda:.6,focus:["pda","coa"]})},
+  {title:"Reparación", text:"Se reseca el segmento estrecho y se unen los extremos, o se dilata con balón y stent en niños mayores.", facts:[["Cirugía neonatal","Resección y anastomosis término-terminal"],["Seguimiento","Recoartación e hipertensión arterial"]], fig:N({coa:0,focus:["ao"]})}
+ ]},
+ {id:"dap", icon:"🟣", model:"heart", title:"Ductus arterioso persistente", subtitle:"Un puente que no se cerró", cover:2, steps:[
+  {title:"El ductus fetal", text:"En el feto, el ductus une la arteria pulmonar con la aorta para saltarse los pulmones. Normalmente se cierra en los primeros días de vida.", facts:[["Cierre funcional","24–72 h de vida"]], fig:N({pda:.7,flow:0,cut:0,focus:["pda"]})},
+  {title:"No se cierra", text:"Si el ductus sigue abierto, la sangre de la aorta, con más presión, pasa a la arteria pulmonar.", facts:[["Factor de riesgo","Prematuridad"],["Soplo","Continuo, en maquinaria, infraclavicular izq."]], fig:N({pda:.8,focus:["pda","ao","pa"]})},
+  {title:"Más sangre a los pulmones", text:"Los pulmones reciben flujo extra y la AI y el VI se sobrecargan, igual que en una CIV.", facts:[["Pulsos","Saltones, presión diferencial amplia"]], fig:N({pda:.8,labels:1})},
+  {title:"Cierre", text:"En prematuros se intenta cierre con ibuprofeno o paracetamol. Si no resulta, se cierra con dispositivo por cateterismo o con cirugía.", facts:[["Cierre percutáneo","Dispositivo o coil"]], fig:N({pda:0,focus:["ao","pa"]})}
+ ]},
+ {id:"pulmones", icon:"🫁", model:"pulmones", title:"Pulmones y vía aérea", subtitle:"Del aire de la tráquea a los bronquios", cover:1, steps:[
+  {title:"Los dos pulmones", text:"Tenemos dos pulmones dentro del tórax. El derecho es un poco más grande, con tres lóbulos; el izquierdo tiene dos, para dejar espacio al corazón.", facts:[["Lóbulos","Derecho 3 · Izquierdo 2"]], fig:{cut:0,labels:0,focus:["pd","pi"]}},
+  {title:"La tráquea", text:"El aire entra por la tráquea, un tubo con anillos de cartílago que lo mantienen abierto.", facts:[["Anillos","16–20 en forma de C"]], fig:{cut:0,focus:["tra"]}},
+  {title:"Se divide en dos", text:"La tráquea se divide en los bronquios principales. El derecho es más corto, ancho y vertical: por eso los cuerpos extraños suelen ir a la derecha.", facts:[["Carina","Nivel T4–T5"]], fig:{cut:0,focus:["bpd","bpi"]}},
+  {title:"Por dentro", text:"Al cortar el pulmón vemos cómo los bronquios se siguen dividiendo, como las ramas de un árbol, hasta llegar a los alvéolos.", facts:[["Generaciones","≈ 23 divisiones"],["Alvéolos","≈ 300–480 millones (adulto)"]], fig:{cut:1,labels:1}}
+ ]},
+ {id:"rinon", icon:"🫘", model:"rinon", title:"El riñón", subtitle:"El filtro de la sangre", cover:2, steps:[
+  {title:"Forma de poroto", text:"El riñón tiene forma de poroto. Por su lado cóncavo, el hilio, entran y salen los vasos y el uréter.", facts:[["Tamaño adulto","≈ 10–12 cm"]], fig:{cut:0,focus:["cor"]}},
+  {title:"Vasos renales", text:"La arteria renal trae sangre para filtrar y la vena renal la devuelve limpia. Los riñones reciben cerca de un quinto del gasto cardíaco.", facts:[["Flujo renal","≈ 20 % del gasto cardíaco"]], fig:{cut:0,focus:["art","ven"]}},
+  {title:"Por dentro", text:"Al cortarlo vemos la corteza por fuera y los cálices que recogen la orina hacia la pelvis renal.", facts:[["Nefronas","≈ 1 millón por riñón"]], fig:{cut:1,labels:1}},
+  {title:"Salida de la orina", text:"La orina baja por el uréter hasta la vejiga.", facts:[], fig:{cut:1,focus:["pel","ure"]}}
+ ]},
+ {id:"cerebro", icon:"🧠", model:"cerebro", title:"El cerebro", subtitle:"Hemisferios, cerebelo y ventrículos", cover:2, steps:[
+  {title:"Dos hemisferios", text:"El cerebro tiene dos hemisferios con pliegues, las circunvoluciones, que aumentan su superficie.", facts:[], fig:{cut:0,focus:["hd","hi"]}},
+  {title:"Cerebelo y tronco", text:"Atrás y abajo está el cerebelo, que coordina el movimiento. El tronco une el cerebro con la médula.", facts:[], fig:{cut:0,focus:["cer","tro"]}},
+  {title:"Ventrículos", text:"Al cortarlo vemos los ventrículos, cavidades con líquido cefalorraquídeo que amortigua y nutre.", facts:[["LCR","Se renueva 3–4 veces al día"]], fig:{cut:1,focus:["vl","vl2"]}},
+  {title:"Vista completa", text:"Todas las partes juntas.", facts:[], fig:{cut:1,labels:1}}
+ ]},
+ {id:"ojo", icon:"👁️", model:"ojo", title:"El ojo", subtitle:"Cómo entra la luz", cover:2, steps:[
+  {title:"El globo ocular", text:"El ojo es una esfera cubierta por la esclera, la parte blanca. Por detrás sale el nervio óptico.", facts:[["Diámetro","≈ 24 mm (adulto)"]], fig:{cut:0,focus:["esc","nop"]}},
+  {title:"Córnea e iris", text:"La luz entra por la córnea transparente y pasa por la pupila, el agujero del iris.", facts:[], fig:{cut:0,focus:["cor","iris"]}},
+  {title:"Por dentro", text:"El cristalino enfoca la luz sobre la retina, al fondo del ojo, que la convierte en señales para el cerebro.", facts:[["Rojo pupilar","Tamizaje en el recién nacido"]], fig:{cut:1,labels:1}}
+ ]}
+];
+
+/* ============ app ============ */
+const LIB = {gifenc:"./lib/gifenc.esm.js", pptx:"lib/pptxgen.bundle.js"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const store={ get(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} } };
+function toast(m,ms=3400){ const t=document.createElement("div"); t.className="toast"; t.textContent=m; document.body.appendChild(t); setTimeout(()=>t.remove(),ms); }
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("No se pudo cargar "+src)); document.head.appendChild(s); }); }
+const IN_CLAUDE = !!(window.claude && window.claude.use);
+let samplePromise=null;
+function getSample(){ if(!IN_CLAUDE) return Promise.resolve(null); if(!samplePromise) samplePromise=window.claude.use("sample").catch(()=>null); return samplePromise; }
+async function saveBlob(name,blob){
+  if(IN_CLAUDE){ try{ const dl=await window.claude.use("downloads"); await dl.save({filename:name,data:blob}); return true; }catch(e){ if(e&&e.code==="declined"){ toast("Descarga cancelada"); return false; } } }
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },4000); return true;
+}
+const slug=s=>norm(s).replace(/[^\w]+/g,"-").replace(/^-|-$/g,"")||"modelo";
+
+/* ---------- state ---------- */
+let mine=store.get("cardiopasos3d.decks",[]);
+const allDecks=()=>BUILT.concat(mine);
+const findDeck=id=>allDecks().find(d=>d.id===id);
+const saveMine=()=>store.set("cardiopasos3d.decks",mine);
+let deck=null, idx=0, maxReached=0, editing=false;
+let viewer=null, curFig=null, tween=null;
+function isHeart(d){ return (d||deck)?.model==="heart"; }
+function organSpec(d){ const m=(d||deck).model; return typeof m==="string"? ORGANS[m] : m; }
+
+/* ---------- home ---------- */
+const CHIPS=["Corazón normal","CIV grande","Tetralogía de Fallot","Coartación de aorta","Ductus persistente","CIV con estenosis pulmonar","Pulmones","Riñón","Cerebro","Ojo"];
+function cardHTML(d){ return `<button class="card" type="button" data-id="${esc(d.id)}"><span class="ic">${esc(d.icon||"🧩")}</span><span><span class="n">${d.steps.length} pasos · 3D</span><h3>${esc(d.title)}</h3><p>${esc(d.subtitle||"")}</p></span></button>`; }
+function renderHome(){
+  $("#cardsBuilt").innerHTML=BUILT.map(cardHTML).join("");
+  $("#cardsMine").innerHTML=mine.length? mine.map(cardHTML).join("") : `<div class="empty">Aquí quedan los modelos que pidas en el buscador y las clases que edites (se guardan en este navegador).</div>`;
+  document.querySelectorAll(".card").forEach(c=>c.onclick=()=>{ location.hash="ver-"+c.dataset.id; });
+}
+$("#qChips").innerHTML=CHIPS.map(c=>`<button class="chip" type="button">${esc(c)}</button>`).join("");
+$("#qChips").querySelectorAll(".chip").forEach(c=>c.onclick=()=>{ $("#qIn").value=c.textContent; $("#qForm").requestSubmit(); });
+
+/* ---------- understanding what the person typed ---------- */
+function parseHeart(q){
+  const t=norm(q); const f={}; const hit=[];
+  const has=re=>re.test(t);
+  const sev=(base)=> has(/peque|leve|restrict/)? base*0.45 : has(/grande|sever|amplia|critic/)? Math.min(1,base*1.15) : base;
+  if(has(/fallot|tetralog|\btof\b|\bt4f\b/)){ Object.assign(f,{vsd:.8,ps:.75,ov:1,rvh:1}); hit.push("fallot"); }
+  if(has(/\bciv\b|interventric|\bvsd\b/)){ f.vsd=sev(.8); hit.push("civ"); }
+  if(has(/estenosis (de la )?(valvula )?pulmonar|\bep\b|atresia pulmonar|obstruccion.*(salida|tsvd)|infundibul/)){ f.ps=has(/atresia/)?1:sev(.7); hit.push("ps"); }
+  if(has(/coartac|\bcoa\b/)){ f.coa=sev(.8); hit.push("coa"); }
+  if(has(/ductus|\bdap\b|\bpca\b|conducto arterioso/)){ f.pda=sev(.75); hit.push("dap"); }
+  if(has(/hipertrofia|\bhvd\b|engros/)){ f.rvh=.85; hit.push("rvh"); }
+  if(has(/cabalg/)){ f.ov=1; hit.push("ov"); }
+  if(has(/parche|operad|corregid|reparad|post ?op|cirugia|cerrad/)){ f.patch=1; if(!f.vsd) f.vsd=.8; hit.push("patch"); }
+  if(has(/crisis|hipox|spell|cianosis brusca/)){ f.spell=1; f.ps=1; hit.push("spell"); }
+  const heart= hit.length || has(/corazon|cardi|cardiaco|cardiopat|ventricul|auricul|valvul|aorta|normal/);
+  return heart? {f,hit} : null;
+}
+function parseOrgan(q){ const t=norm(q);
+  if(/pulmon|bronqu|traquea|via aerea|respirat/.test(t)) return "pulmones";
+  if(/rinon|renal|nefro|ureter/.test(t)) return "rinon";
+  if(/cerebr|encefal|neuro|cerebelo/.test(t)) return "cerebro";
+  if(/\bojo|ocular|retina|cristalino|cornea/.test(t)) return "ojo";
+  return null; }
+function cap1(s){ s=String(s).trim(); return s.charAt(0).toUpperCase()+s.slice(1); }
+
+$("#qForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const q=$("#qIn").value.trim(); if(!q) return;
+  const st=$("#qStatus");
+  let heart=parseHeart(q); const organ=(heart&&(heart.hit.length||/corazon|cardi/.test(norm(q))))?null:parseOrgan(q); if(organ) heart=null;
+  if(organ){ const d=BUILT.find(x=>x.model===organ); location.hash="ver-"+d.id; return; }
+  if(heart){
+    const H=heart.hit.sort().join("+");
+    const exact={"":"normal","civ":"civ","fallot":"fallot","coa":"coa","dap":"dap"}[H];
+    if(exact && !/\bcon\b|y /.test(norm(q).replace(/^corazon (con|normal)/,""))){ location.hash="ver-"+exact; return; }
+    const d={id:"u"+Date.now().toString(36),icon:"🫀",model:"heart",title:cap1(q),subtitle:"Modelo pedido en el buscador",cover:0,
+      steps:[{title:"Así se ve",text:"Modelo armado a partir de lo que escribiste. Gíralo y usa el corte para ver por dentro.",facts:[],fig:normFig({...heart.f,labels:1})}]};
+    mine.unshift(d); saveMine(); location.hash="ver-"+d.id;
+    const sample=await getSample();
+    if(sample) generateHeartLesson(d,q,sample);
+    return;
+  }
+  const sample=await getSample();
+  if(!sample){ st.innerHTML=`Por ahora sin internet de Claude tengo listos: <b>corazón</b> (normal y cardiopatías), <b>pulmones</b>, <b>riñón</b>, <b>cerebro</b> y <b>ojo</b>. Otros órganos los arma Claude en la versión dentro de Claude.`; return; }
+  st.innerHTML=`Claude está armando <b>${esc(q)}</b> en 3D…`;
+  try{
+    const j=await sample.json(ORGAN_PROMPT(q),{modelTier:"default",onText:({text})=>{ st.innerHTML=`Claude está armando <b>${esc(q)}</b> en 3D… ${Math.round(text.length/40)} %`; }});
+    const d=cleanOrganDeck(j,q); mine.unshift(d); saveMine(); st.textContent=""; location.hash="ver-"+d.id;
+  }catch(err){ st.textContent=errMsg(err); }
+});
+function errMsg(err){ return err?.code==="not_granted"?"Sin permiso para usar Claude en esta página.": err?.code==="rate_limited"?"Demasiadas solicitudes seguidas, prueba en un minuto.":"No se pudo armar: "+(err?.message||"error"); }
+
+const HEART_PROMPT=(tema)=>`Eres cardiólogo pediatra y docente. Diseña una clase didáctica, paso a paso, sobre: "${tema}". Público: estudiantes de medicina y residentes.
+La clase se muestra sobre UN modelo 3D del corazón que cambia en cada paso. Parámetros (0 a 1): vsd (tamaño CIV), ps (estenosis pulmonar/TSVD), ov (aorta cabalgante), rvh (hipertrofia VD), coa (coartación), pda (ductus), patch (parche que cierra la CIV), spell (crisis hipoxémica), labels (1 = nombres de todas las partes), flow (1 = sangre en movimiento), cut (1 = corte que muestra el interior, 0 = vista exterior).
+focus: partes a resaltar, entre: ${Object.keys(PARTS).join(", ")}.
+Si el tema no se dibuja exactamente, usa la aproximación más cercana y acláralo en el texto.
+Reglas: 5 a 8 pasos; el primero muestra la anatomía de referencia; cada paso cambia algo visible; título de 2 a 5 palabras; "text" máximo 2 frases (45 palabras), tan claro que lo entienda un niño pero correcto; 0 a 4 "facts" con cifras clínicas reales y conservadoras. Español.
+Responde SOLO JSON: {"title":"...","subtitle":"...","steps":[{"title":"...","text":"...","facts":[["dato","valor"]],"fig":{"vsd":0,"ps":0,"ov":0,"rvh":0,"coa":0,"pda":0,"patch":0,"spell":0,"labels":0,"flow":1,"cut":1,"focus":["ra"]}}]}`;
+async function generateHeartLesson(d,q,sample){
+  const st=$("#sEye"); const old=st.textContent;
+  toast("Claude está escribiendo los pasos de la clase…");
+  try{
+    const j=await sample.json(HEART_PROMPT(q),{modelTier:"default"});
+    if(!Array.isArray(j?.steps)||!j.steps.length) throw new Error("sin pasos");
+    d.title=String(j.title||d.title).slice(0,90); d.subtitle=String(j.subtitle||"").slice(0,140);
+    d.steps=j.steps.slice(0,10).map(s=>({title:String(s.title||"Paso").slice(0,60),text:String(s.text||"").slice(0,420),facts:cleanFacts(s.facts),fig:normFig(s.fig)}));
+    saveMine(); if(deck===d){ idx=0; maxReached=0; renderView(true); } toast("Clase lista: "+d.steps.length+" pasos");
+  }catch(e){ toast("No se pudieron generar los pasos ("+(e?.message||"error")+"). El modelo sigue disponible."); }
+}
+const cleanFacts=a=>(Array.isArray(a)?a:[]).slice(0,5).map(r=>[String(r?.[0]??"").slice(0,60),String(r?.[1]??"").slice(0,80)]).filter(r=>r[0]);
+
+const ORGAN_PROMPT=(q)=>`Eres médico docente y artista 3D. Construye un modelo 3D didáctico de: "${q}", para una clase de medicina.
+El modelo se dibuja combinando formas simples que se funden suavemente, como plastilina. Coordenadas en un cubo de -4 a 4; y hacia arriba, z hacia el observador, x hacia la derecha del observador. El objeto debe ocupar casi todo el cubo.
+Formas (shape):
+- "ellipsoid": c:[x,y,z], r:[rx,ry,rz], rot:[ax,ay,az] en radianes (opcional)
+- "tube": pts:[[x,y,z],...] (2 a 8 puntos), r: número o lista con un radio por punto
+- "torus": c, R (radio mayor), r (grosor), rot
+- "box": c, h:[medio ancho, medio alto, medio fondo], rad (redondeo), rot
+Cada parte: id corto sin espacios, name en español, shape, color hex realista y didáctico. Opcionales: hollow (grosor de pared: la parte queda hueca, útil para vasos, cámaras, vísceras huecas), lining (color del interior hueco), hole:true (cavidad o conducto que se resta del tejido: luces, cavidades, conductos), bump (0 a 0.08, rugosidad, ej. circunvoluciones), anchor:[x,y,z] (punto para la etiqueta).
+Usa 6 a 18 partes. cut: plano de corte que muestra el interior: {"n":[nx,ny,nz],"d":número}; se conserva lo que cumple n·p + d ≥ 0 (para ver de frente por dentro usa {"n":[0,0,-1],"d":0}). capColor: color del tejido cortado.
+Luego 4 a 7 pasos que enseñen el tema: title (2 a 5 palabras), text (máximo 2 frases claras), facts [[dato, valor]] con cifras reales y conservadoras (0 a 3), fig: {"focus":[ids a resaltar], "hide":[ids ocultos], "cut":0 o 1, "labels":0 o 1}. Empieza con la vista exterior y termina con todas las etiquetas.
+Responde SOLO JSON: {"title":"...","subtitle":"...","icon":"un emoji","model":{"name":"...","parts":[...],"cut":{"n":[0,0,-1],"d":0},"capColor":"#..."},"steps":[...]}`;
+function cleanOrganDeck(j,q){
+  const m=j?.model; if(!m||!Array.isArray(m.parts)||!m.parts.length) throw new Error("La respuesta no traía un modelo");
+  const num=(v,a,b,d)=>{ v=+v; return Number.isFinite(v)? clamp(v,a,b) : d; };
+  const v3=(v,d=[0,0,0])=>Array.isArray(v)&&v.length>=3? v.slice(0,3).map((x,i)=>num(x,-6,6,d[i])) : d;
+  const col=c=>/^#[0-9a-f]{6}$/i.test(c||"")?c:"#d9a08f";
+  const parts=m.parts.slice(0,24).map((p,i)=>{
+    const o={id:String(p.id||"p"+i).replace(/\W/g,"").slice(0,20)||"p"+i, name:String(p.name||p.id||"Parte").slice(0,40), shape:["ellipsoid","tube","torus","box"].includes(p.shape)?p.shape:"ellipsoid", color:col(p.color)};
+    if(o.shape==="tube"){ o.pts=(Array.isArray(p.pts)?p.pts:[]).slice(0,8).map(x=>v3(x)); if(o.pts.length<2) o.pts=[[0,-1,0],[0,1,0]]; o.r=Array.isArray(p.r)? o.pts.map((_,k)=>num(p.r[Math.min(k,p.r.length-1)],0.03,3,0.3)) : num(p.r,0.03,3,0.3); }
+    else { o.c=v3(p.c); if(o.shape==="ellipsoid") o.r=Array.isArray(p.r)? v3(p.r,[1,1,1]).map(x=>clamp(Math.abs(x),0.05,4.5)) : [1,1,1].map(()=>num(p.r,0.05,4.5,1));
+      if(o.shape==="torus"){ o.R=num(p.R,0.1,4,1); o.r=num(p.r,0.03,2,0.2); }
+      if(o.shape==="box"){ o.h=v3(p.h,[1,1,1]).map(x=>clamp(Math.abs(x),0.02,4.5)); o.rad=num(p.rad,0,1,0.1); }
+      if(Array.isArray(p.rot)) o.rot=v3(p.rot); }
+    if(p.hollow) o.hollow=num(p.hollow,0.03,1.5,0.15); if(p.lining) o.lining=col(p.lining); if(p.hole) o.hole=true;
+    if(p.bump) o.bump=num(p.bump,0,0.1,0); if(Array.isArray(p.anchor)) o.anchor=v3(p.anchor);
+    return o; });
+  const ids=new Set(parts.map(p=>p.id));
+  const cut=m.cut&&Array.isArray(m.cut.n)? {n:v3(m.cut.n,[0,0,-1]),d:num(m.cut.d,-5,5,0)} : {n:[0,0,-1],d:0};
+  const L=Math.hypot(...cut.n)||1; cut.n=cut.n.map(x=>x/L);
+  const steps=(Array.isArray(j.steps)?j.steps:[]).slice(0,10).map(s=>({title:String(s.title||"Paso").slice(0,60),text:String(s.text||"").slice(0,420),facts:cleanFacts(s.facts),
+    fig:{focus:(s.fig?.focus||[]).filter(x=>ids.has(x)),hide:(s.fig?.hide||[]).filter(x=>ids.has(x)),cut:s.fig?.cut?1:0,labels:s.fig?.labels?1:0}}));
+  if(!steps.length) steps.push({title:"Vista general",text:"",facts:[],fig:{cut:0,labels:1}});
+  return {id:"u"+Date.now().toString(36),icon:String(j.icon||"🧩").slice(0,4),title:String(j.title||cap1(q)).slice(0,90),subtitle:String(j.subtitle||"Modelo armado por Claude").slice(0,140),
+    model:{name:String(m.name||q).slice(0,60),parts,cut,capColor:col(m.capColor)},cover:0,steps};
+}
+
+/* ---------- viewer ---------- */
+function ensureViewer(){
+  if(viewer) return viewer;
+  viewer=createViewer($("#stage"),$("#ov"));
+  viewer.hooks.push(tick);
+  return viewer;
+}
+function figFor(i){ const s=deck.steps[i]; return isHeart()? normFig(s.fig) : {focus:[],hide:[],cut:0,labels:0,...(s.fig||{})}; }
+function buildNow(fig,coarse){
+  const v=viewer;
+  v.state.focus=fig.focus||[]; v.state.showLabels=!!fig.labels;
+  const model= isHeart()? heartModel(fig) : organModel(organSpec(),fig);
+  v.build(model, coarse? 0.24 : (isHeart()?0.11:0.1));
+  v.setCut(!!fig.cut && toolCut, model.cut.n, model.cut.d);
+  v.state.flowOn=toolFlow && !!fig.flow;
+  return model;
+}
+let toolCut=true, toolFlow=true;
+function lerpFig(a,b,t){ const o={...b}; NUM.forEach(k=>{ if(k!=="labels"&&k!=="cut"&&k!=="flow") o[k]=a[k]+(b[k]-a[k])*t; }); return o; }
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function tick(dt){
+  if(!tween) return;
+  tween.t+=dt/tween.dur; const t=Math.min(1,tween.t);
+  tween.acc+=dt; if(tween.acc<0.06 && t<1) return; tween.acc=0;
+  if(t>=1){ buildNow(tween.to,false); curFig=tween.to; tween=null; $("#busy").hidden=true; return; }
+  buildNow(lerpFig(tween.from,tween.to,ease(t)),true);
+}
+function showStep(i,animate){
+  idx=i; maxReached=Math.max(maxReached,i);
+  const fig=figFor(i);
+  ensureViewer();
+  const changed = !curFig || !isHeart() || NUM.some(k=>k!=="labels"&&k!=="flow"&&k!=="cut"&&Math.abs((curFig[k]||0)-(fig[k]||0))>0.01);
+  if(animate && isHeart() && curFig && changed){ tween={from:curFig,to:fig,t:0,dur:1.3,acc:1}; }
+  else { tween=null; buildNow(fig,false); curFig=fig; }
+  renderText(); renderSteps(); syncTools(fig);
+  if(editing) renderEditor();
+}
+function renderSteps(){
+  $("#steps").innerHTML=deck.steps.map((s,i)=>{ const cls=i===idx?"on":i<=maxReached?"done":i===maxReached+1?"next":"";
+    const dis=!editing && i>maxReached+1; return `<button class="pill ${cls}" data-i="${i}" ${dis?"disabled":""}><span class="k">${i<maxReached&&i!==idx?"✓":i+1}</span>${esc(s.title)}</button>`; }).join("");
+  $("#steps").querySelectorAll(".pill").forEach(b=>b.onclick=()=>showStep(+b.dataset.i,true));
+  $("#steps .on")?.scrollIntoView({block:"nearest",inline:"center",behavior:"smooth"});
+  $("#bPrev").disabled=idx===0; $("#bNext").disabled=idx>=deck.steps.length-1;
+}
+function renderText(){
+  const s=deck.steps[idx];
+  $("#pStep").textContent=`Paso ${idx+1} de ${deck.steps.length}`;
+  $("#tTitle").textContent=s.title; $("#tText").textContent=s.text||"";
+  $("#tFacts").innerHTML=(s.facts||[]).map(r=>`<li><span>${esc(r[0])}</span><span>${esc(r[1])}</span></li>`).join("");
+  $("#tReads").innerHTML= isHeart()? readouts(normFig(s.fig)).map(r=>`<div class="read">${esc(r[0])}<b>${esc(r[1])}</b></div>`).join("") : "";
+  $("#sEye").textContent=`Paso ${idx+1} / ${deck.steps.length}`; $("#sTitle").textContent=s.title;
+}
+function syncTools(fig){
+  $("#tCut").setAttribute("aria-pressed",String(!!fig.cut&&toolCut));
+  $("#tLab").setAttribute("aria-pressed",String(!!viewer.state.showLabels));
+  $("#tFlow").hidden=!isHeart(); $("#tFlow").setAttribute("aria-pressed",String(viewer.state.flowOn));
+  $("#tSpin").setAttribute("aria-pressed",String(viewer.state.spin));
+}
+function openDeck(id){
+  const d=findDeck(id); if(!d){ location.hash="inicio"; return; }
+  deck=d; idx=0; maxReached=0; curFig=null; tween=null; editing=false; $("#editor").hidden=true; $("#bEdit").textContent="✎ Editar";
+  renderView(true);
+}
+function renderView(){
+  $("#dTitle").innerHTML=`${esc(deck.title)}<small>${esc(deck.subtitle||"")}</small>`;
+  ensureViewer(); viewer.resetView(); toolCut=true; toolFlow=true;
+  const cam=!isHeart()&&organSpec()?.cam; if(cam) viewer.setCam(cam);
+  $("#mIn").value=deck.title; renderLinks(deck.title); $("#mThumbs").innerHTML=""; $("#mOut").innerHTML="";
+  showStep(0,false);
+}
+$("#bPrev").onclick=()=>idx>0&&showStep(idx-1,true);
+$("#bNext").onclick=()=>idx<deck.steps.length-1&&showStep(idx+1,true);
+$("#bBack").onclick=()=>{ location.hash="inicio"; };
+$("#tCut").onclick=()=>{ const f=curFig||figFor(idx); if(!f.cut){ f.cut=1; toolCut=true; } else toolCut=!toolCut; buildNow(f,false); syncTools(f); };
+$("#tSpin").onclick=()=>{ viewer.state.spin=!viewer.state.spin; syncTools(curFig); };
+$("#tLab").onclick=()=>{ viewer.state.showLabels=!viewer.state.showLabels; if(curFig) curFig.labels=viewer.state.showLabels?1:0; syncTools(curFig); };
+$("#tFlow").onclick=()=>{ toolFlow=!toolFlow; viewer.state.flowOn=toolFlow&&!!curFig?.flow; if(toolFlow&&curFig&&!curFig.flow){ curFig.flow=1; buildNow(curFig,false); } syncTools(curFig); };
+$("#tReset").onclick=()=>{ viewer.resetView(); const cam=!isHeart()&&organSpec()?.cam; if(cam) viewer.setCam(cam); };
+$("#tFull").onclick=()=>{ const st=$("#stage"); if(document.fullscreenElement) document.exitFullscreen?.().catch(()=>{}); else (st.requestFullscreen?.()||Promise.reject()).catch(()=>toast("Pantalla completa no disponible aquí")); };
+document.addEventListener("keydown",e=>{ if(!deck||$("#vView").hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; if(e.key==="ArrowRight") $("#bNext").click(); if(e.key==="ArrowLeft") $("#bPrev").click(); });
+
+/* ---------- editor ---------- */
+const SLIDERS=[["vsd","CIV"],["ps","Estenosis pulmonar"],["ov","Aorta cabalgante"],["rvh","Hipertrofia VD"],["coa","Coartación"],["pda","Ductus"],["patch","Parche"],["spell","Crisis hipoxémica"]];
+function ensureMine(){ if(mine.includes(deck)) return; const c=JSON.parse(JSON.stringify(deck)); c.id="u"+Date.now().toString(36); c.title=deck.title+" (mi versión)"; mine.unshift(c); saveMine(); deck=c; history.replaceState(null,"","#ver-"+c.id); $("#dTitle").innerHTML=`${esc(c.title)}<small>${esc(c.subtitle||"")}</small>`; }
+function renderEditor(){
+  const s=deck.steps[idx]; const e=$("#editor");
+  e.innerHTML=`<h3>Editar paso ${idx+1}</h3>
+  <label>Título</label><input type="text" id="eT" value="${esc(s.title)}">
+  <label>Explicación</label><textarea id="eX">${esc(s.text||"")}</textarea>
+  ${isHeart()? `<label>Corazón en este paso</label>`+SLIDERS.map(([k,n])=>`<div class="sl"><span>${n}</span><input type="range" min="0" max="1" step="0.05" data-k="${k}" value="${normFig(s.fig)[k]}"><span>${Math.round(normFig(s.fig)[k]*100)}</span></div>`).join(""):""}
+  <div class="row"><button class="btn sm" id="eAdd">＋ Paso después</button><button class="btn sm" id="eDel">🗑 Borrar paso</button>${mine.includes(deck)?`<button class="btn sm" id="eDelDeck">Borrar clase</button>`:""}</div>`;
+  const upd=()=>{ ensureMine(); const st=deck.steps[idx]; st.title=$("#eT").value; st.text=$("#eX").value; saveMine(); renderText(); renderSteps(); };
+  $("#eT").oninput=upd; $("#eX").oninput=upd;
+  e.querySelectorAll("input[type=range]").forEach(r=>r.oninput=()=>{ ensureMine(); const st=deck.steps[idx]; st.fig=normFig({...st.fig,[r.dataset.k]:+r.value}); r.nextElementSibling.textContent=Math.round(r.value*100); saveMine(); clearTimeout(r._t); r._t=setTimeout(()=>{ const f=figFor(idx); buildNow(f,false); curFig=f; renderText(); },120); });
+  $("#eAdd").onclick=()=>{ ensureMine(); const c=JSON.parse(JSON.stringify(deck.steps[idx])); c.title="Nuevo paso"; c.text=""; deck.steps.splice(idx+1,0,c); saveMine(); showStep(idx+1,false); };
+  $("#eDel").onclick=()=>{ if(deck.steps.length<2) return toast("La clase necesita al menos un paso"); ensureMine(); deck.steps.splice(idx,1); saveMine(); showStep(Math.max(0,idx-1),false); };
+  const dd=$("#eDelDeck"); if(dd) dd.onclick=()=>{ if(dd.dataset.ok){ mine=mine.filter(x=>x!==deck); saveMine(); location.hash="inicio"; } else { dd.dataset.ok=1; dd.textContent="¿Seguro? Toca otra vez"; } };
+}
+$("#bEdit").onclick=()=>{ editing=!editing; $("#editor").hidden=!editing; $("#bEdit").textContent=editing?"✓ Listo":"✎ Editar"; renderSteps(); if(editing) renderEditor(); };
+
+/* ---------- exports for PowerPoint ---------- */
+let busyX=false;
+function prog(p){ const el=$("#xProg"); el.hidden=p==null; if(p!=null) el.firstElementChild.style.width=Math.round(p*100)+"%"; }
+async function withBtn(btn,fn){ if(busyX) return toast("Espera, estoy exportando…"); busyX=true; const old=btn.innerHTML; btn.disabled=true;
+  try{ await fn(t=>{ btn.innerHTML=t; }); }catch(e){ console.error(e); toast(e?.message||"No se pudo exportar"); } finally{ busyX=false; btn.disabled=false; btn.innerHTML=old; prog(null); } }
+let gifMod=null;
+async function gifenc(){ if(!gifMod) gifMod=await import(LIB.gifenc); return gifMod; }
+async function makeGIF(w,h,frames,onP){
+  const {GIFEncoder,quantize,applyPalette}=await gifenc();
+  const v=viewer, base=0, enc=GIFEncoder();
+  const c=document.createElement("canvas");
+  v.beginCapture(w,h);
+  try{
+    for(let i=0;i<frames;i++){
+      const ph=i/frames;
+      v.captureFrame(w,h,{angle:base+0.3*Math.sin(ph*Math.PI*2),time:ph*Math.PI/2*4,phase:ph,into:c});
+      const data=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,w,h).data;
+      const pal=quantize(data,256,{format:"rgb565"}); const ix=applyPalette(data,pal,"rgb565");
+      enc.writeFrame(ix,w,h,{palette:pal,delay:80});
+      onP&&onP((i+1)/frames); if(i%4===3) await new Promise(r=>setTimeout(r,0));
+    }
+  } finally { v.endCapture(); }
+  enc.finish(); return new Blob([enc.bytes()],{type:"image/gif"});
+}
+const fileBase=()=>slug(deck.title)+"-paso-"+(idx+1);
+$("#xGif").onclick=e=>withBtn(e.currentTarget,async set=>{ await waitTween(); set("Grabando…"); prog(0); const b=await makeGIF(720,540,40,p=>prog(p)); await saveBlob(fileBase()+".gif",b) && toast("GIF listo. En PowerPoint: Insertar → Imágenes."); });
+$("#xPng").onclick=e=>withBtn(e.currentTarget,async()=>{ await waitTween(); const c=snap(1800,1350); const b=await new Promise(r=>c.toBlob(r,"image/png")); await saveBlob(fileBase()+".png",b) && toast("Imagen lista"); });
+$("#xCopy").onclick=e=>withBtn(e.currentTarget,async()=>{ await waitTween(); const c=snap(1600,1200); const b=await new Promise(r=>c.toBlob(r,"image/png"));
+  try{ await navigator.clipboard.write([new ClipboardItem({"image/png":b})]); toast("Imagen copiada. Pégala en tu slide (Ctrl/Cmd + V)."); }catch(err){ toast("Tu navegador no deja copiar imágenes aquí. Usa “Imagen” y arrástrala a la slide."); } });
+function snap(w,h){ const v=viewer; v.beginCapture(w,h); try{ return v.captureFrame(w,h,{}); } finally{ v.endCapture(); } }
+function waitTween(){ return new Promise(r=>{ const t=()=>tween?setTimeout(t,80):r(); t(); }); }
+$("#xVid").onclick=e=>withBtn(e.currentTarget,async set=>{
+  await waitTween();
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream) throw new Error("Este navegador no graba video. Usa el GIF.");
+  const types=["video/mp4;codecs=avc1.42E01E","video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9","video/webm"];
+  const type=types.find(t=>MediaRecorder.isTypeSupported(t)); const ext=type&&type.startsWith("video/mp4")?"mp4":"webm";
+  const W=1280,H=960, c=document.createElement("canvas"); c.width=W; c.height=H;
+  const stream=c.captureStream(30); const rec=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:6e6}); const chunks=[];
+  rec.ondataavailable=ev=>ev.data.size&&chunks.push(ev.data);
+  const v=viewer, base=0, DUR=6000; v.beginCapture(W,H);
+  const done=new Promise(r=>rec.onstop=r); rec.start(200); const t0=performance.now();
+  await new Promise(res=>{ const step=()=>{ const el=performance.now()-t0; const ph=Math.min(1,el/DUR);
+      v.captureFrame(W,H,{angle:base+0.6*Math.sin(ph*Math.PI*2),time:el/1000,into:c}); prog(ph); set(`Grabando ${Math.ceil((DUR-el)/1000)} s…`);
+      if(el<DUR) requestAnimationFrame(step); else res(); }; step(); });
+  v.endCapture(); rec.stop(); await done;
+  const b=new Blob(chunks,{type:type||"video/webm"});
+  await saveBlob(fileBase()+"."+ext,b) && toast(ext==="mp4"?"Video MP4 listo. En PowerPoint: Insertar → Video.":"Video listo (.webm). Si tu PowerPoint no lo abre, usa el GIF.",5000);
+});
+$("#xPptx").onclick=e=>withBtn(e.currentTarget,async set=>{
+  await waitTween();
+  if(!window.PptxGenJS){ set("Cargando…"); await loadScript(LIB.pptx); }
+  const pptx=new PptxGenJS(); pptx.layout="LAYOUT_WIDE"; pptx.title=deck.title;
+  const INK="2A2118", MUT="7A6E60", ACC="D95F1E", BG="F6F1E8";
+  const keep={idx,max:maxReached};
+  const toB64=b=>new Promise(r=>{ const fr=new FileReader(); fr.onload=()=>r(fr.result); fr.readAsDataURL(b); });
+  const n=deck.steps.length;
+  // cover
+  showStep(Math.min(deck.cover||0,n-1),false);
+  const coverGif=await toB64(await makeGIF(640,480,32));
+  let s=pptx.addSlide(); s.background={color:BG};
+  s.addImage({data:coverGif,x:6.6,y:0.75,w:6.4,h:4.8});
+  s.addText("CLASE 3D",{x:0.6,y:1.7,w:6,h:0.4,fontFace:"Arial",fontSize:12,color:ACC,bold:true,charSpacing:3});
+  s.addText(deck.title,{x:0.6,y:2.1,w:6,h:1.5,fontFace:"Arial",fontSize:38,bold:true,color:INK,valign:"top"});
+  s.addText(deck.subtitle||"",{x:0.6,y:3.6,w:6,h:0.7,fontFace:"Arial",fontSize:18,color:MUT,valign:"top"});
+  for(let i=0;i<n;i++){
+    set(`Paso ${i+1} de ${n}…`); prog(i/n);
+    showStep(i,false); const st=deck.steps[i];
+    const gif=await toB64(await makeGIF(640,480,32));
+    s=pptx.addSlide(); s.background={color:"FFFFFF"};
+    s.addShape(pptx.ShapeType.roundRect,{x:0.35,y:0.6,w:7.3,h:5.6,fill:{color:"F3ECE0"},line:{color:"E6DCCB"},rectRadius:0.25});
+    s.addImage({data:gif,x:0.45,y:0.7,w:7.1,h:5.33});
+    s.addText(`PASO ${i+1} / ${n}`,{x:7.95,y:0.6,w:5,h:0.35,fontFace:"Arial",fontSize:11,color:ACC,bold:true,charSpacing:2});
+    s.addText(st.title,{x:7.95,y:0.95,w:5,h:0.9,fontFace:"Arial",fontSize:26,bold:true,color:INK,valign:"top"});
+    s.addText(st.text||"",{x:7.95,y:1.9,w:5,h:1.8,fontFace:"Arial",fontSize:15,color:INK,valign:"top"});
+    const rows=(st.facts||[]).map(r=>[{text:r[0],options:{color:MUT}},{text:r[1]||"",options:{bold:true,color:INK}}]);
+    if(rows.length) s.addTable(rows,{x:7.95,y:3.75,w:5,colW:[2.2,2.8],fontFace:"Arial",fontSize:11,border:{type:"solid",color:"E6DCCB",pt:0.5}});
+    if(isHeart()){ const rd=readouts(normFig(st.fig)); s.addText(rd.map(r=>r[0]+": "+r[1]).join("   ·   "),{x:7.95,y:6.2,w:5,h:0.8,fontFace:"Arial",fontSize:10,color:MUT,valign:"top"}); }
+    s.addNotes((st.text||"")+"\n\n"+(st.facts||[]).map(r=>r[0]+": "+r[1]).join("\n"));
+  }
+  showStep(keep.idx,false); maxReached=keep.max; renderSteps();
+  set("Guardando…"); const blob=await pptx.write({outputType:"blob"});
+  await saveBlob(slug(deck.title)+".pptx",blob) && toast("PowerPoint listo: cada slide trae su animación.");
+});
+
+/* ---------- find material ---------- */
+const SRC=[["🖼️ Imágenes","https://www.google.com/search?tbm=isch&q="],["▶️ YouTube","https://www.youtube.com/results?search_query="],["🏛️ Wikimedia","https://commons.wikimedia.org/w/index.php?title=Special:MediaSearch&type=image&search="],
+  ["🎨 Servier (libres)","https://smart.servier.com/?s="],["🩻 Radiopaedia","https://radiopaedia.org/search?q="],["📚 PubMed","https://pubmed.ncbi.nlm.nih.gov/?term="],["🎓 Académico","https://scholar.google.com/scholar?q="]];
+function renderLinks(q){ const e=encodeURIComponent(q); $("#mLinks").innerHTML=SRC.map(([n,u])=>`<a href="${u}${e}" target="_blank" rel="noopener">${n}</a>`).join(""); }
+$("#mForm").onsubmit=async ev=>{ ev.preventDefault(); const q=$("#mIn").value.trim(); if(!q) return; renderLinks(q); commons(q); };
+async function commons(q){
+  const box=$("#mThumbs"); box.innerHTML="";
+  try{
+    const u="https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=9&prop=imageinfo&iiprop=url&iiurlwidth=240&gsrsearch="+encodeURIComponent(q+" filetype:bitmap|drawing");
+    const r=await fetch(u); const j=await r.json(); const pages=Object.values(j?.query?.pages||{});
+    box.innerHTML=pages.filter(p=>p.imageinfo).map(p=>`<a href="${esc(p.imageinfo[0].descriptionurl)}" target="_blank" rel="noopener" title="${esc(p.title)}"><img src="${esc(p.imageinfo[0].thumburl)}" alt="${esc(p.title.replace(/^File:/,""))}" loading="lazy"></a>`).join("");
+  }catch(e){ box.innerHTML=""; }
+}
+$("#mIdeas").onclick=async()=>{
+  const out=$("#mOut"); const sample=await getSample();
+  const q=$("#mIn").value.trim()||deck.title;
+  if(!sample){ out.innerHTML=`<p class="tip">Las ideas con Claude funcionan dentro de Claude. Aquí usa los botones de búsqueda de arriba.</p>`; return; }
+  out.innerHTML=`<p class="tip">Claude está pensando ideas para “${esc(q)}”…</p>`;
+  try{
+    const j=await sample.json(`Eres cardiólogo pediatra y docente. Para una presentación sobre "${q}" a estudiantes y residentes, responde SOLO JSON: {"claves":["5 mensajes clave, 1 frase cada uno"],"imagenes":["4 términos de búsqueda en inglés para imágenes o esquemas clásicos"],"videos":["3 términos de búsqueda para videos o animaciones"],"preguntas":["2 preguntas para hacer a la audiencia"]}. Español salvo los términos de búsqueda. Sé correcto y conservador.`,{modelTier:"default"});
+    const li=(a,fn)=>(Array.isArray(a)?a:[]).slice(0,6).map(fn).join("");
+    const lk=(t,u)=>`<li><a href="${u}${encodeURIComponent(t)}" target="_blank" rel="noopener">${esc(t)}</a></li>`;
+    out.innerHTML=`<b>Mensajes clave</b><ul>${li(j.claves,x=>`<li>${esc(x)}</li>`)}</ul><b>Buscar imágenes</b><ul>${li(j.imagenes,t=>lk(t,SRC[0][1]))}</ul><b>Buscar videos</b><ul>${li(j.videos,t=>lk(t,SRC[1][1]))}</ul><b>Preguntas para la clase</b><ul>${li(j.preguntas,x=>`<li>${esc(x)}</li>`)}</ul><p class="tip">Revisa siempre las cifras antes de presentarlas.</p>`;
+  }catch(err){ out.innerHTML=`<p class="tip">${esc(errMsg(err))}</p>`; }
+};
+
+/* ---------- install as app ---------- */
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; $("#bInstall").hidden=false; });
+$("#bInstall").onclick=async()=>{ if(!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice.catch(()=>{}); deferredInstall=null; $("#bInstall").hidden=true; };
+if(!IN_CLAUDE && /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone) $("#installHelp").innerHTML="📲 Para tenerla como app en el iPhone: toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>.";
+if("serviceWorker" in navigator && !IN_CLAUDE && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+/* ---------- routing ---------- */
+function route(){
+  const h=location.hash.slice(1);
+  if(h.startsWith("ver-")){ $("#vHome").hidden=true; $("#vView").hidden=false; window.scrollTo(0,0); requestAnimationFrame(()=>openDeck(h.slice(4))); }
+  else { $("#vView").hidden=true; $("#vHome").hidden=false; deck=null; renderHome(); if(viewer) viewer.pause(true); }
+  if(viewer && h.startsWith("ver-")) viewer.pause(false);
+}
+window.addEventListener("hashchange",route); route();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CardioPasos 3D</title>
+<meta name="description" content="Modelos 3D animados paso a paso para armar clases y PowerPoint de medicina.">
+<meta name="theme-color" content="#f3ece0">
+<!--PWA-->
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="%THREE%"></script>
+<script src="%ORBIT%"></script>
+<style>
+:root{--bg:#f6f1e8;--card:#fffdf8;--ink:#2a2118;--mut:#7a6e60;--line:#e6dccb;--acc:#d95f1e;--acc2:#b9480f;--soft:#f0e7d8;--stage:#f3ece0;--ok:#2f7d5b;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d1813;--card:#27211a;--ink:#f3ebdf;--mut:#b5a894;--line:#3b3228;--soft:#302820;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1813;--card:#27211a;--ink:#f3ebdf;--mut:#b5a894;--line:#3b3228;--soft:#302820;color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--acc2)}
+.top{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.01em;text-decoration:none;color:var(--ink);font-size:17px}
+.brand .lg{width:30px;height:30px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:#fff;font-size:17px}
+.top .sp{flex:1}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px;transition:background .15s,border-color .15s,transform .1s;white-space:nowrap}
+.btn:hover{border-color:#cdbfa9;background:var(--soft)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.pri:hover{background:var(--acc2)}
+.btn.sm{padding:6px 11px;font-size:13px}
+.wrap{max-width:1240px;margin:0 auto;padding:22px 20px 60px}
+/* home */
+.hero{background:var(--stage);border:1px solid var(--line);border-radius:26px;padding:42px 28px 30px;text-align:center;position:relative;overflow:hidden;color:#2a2118}
+.hero h1{font-size:clamp(26px,4.4vw,44px);line-height:1.08;letter-spacing:-.03em;margin:0 0 8px;font-weight:800}
+.hero p{margin:0 auto 22px;color:#7a6e60;max-width:620px}
+.search{display:flex;gap:8px;max-width:720px;margin:0 auto;background:#fffdf8;border:1.5px solid #e2d5c0;border-radius:999px;padding:6px;box-shadow:0 8px 30px rgba(80,55,20,.08)}
+.search input{flex:1;border:0;outline:0;background:transparent;padding:10px 16px;font-size:17px;min-width:0;color:#2a2118}
+.search .btn{padding:10px 20px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.chip{border:1px solid #e2d5c0;background:#fffdf8;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:600;color:#5a4d3e}
+.chip:hover{border-color:var(--acc);color:var(--acc2)}
+.status{min-height:22px;margin-top:12px;font-size:14px;color:#7a6e60}
+.status b{color:var(--acc2)}
+h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:30px 0 12px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.card{border:1px solid var(--line);background:var(--card);border-radius:20px;padding:16px;text-align:left;display:flex;gap:12px;align-items:flex-start;transition:transform .15s,box-shadow .15s}
+.card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(80,55,20,.10)}
+.card .ic{font-size:26px;width:46px;height:46px;border-radius:14px;background:var(--stage);display:grid;place-items:center;flex:none}
+.card h3{margin:0 0 2px;font-size:15px;line-height:1.25}
+.card p{margin:0;color:var(--mut);font-size:13px;line-height:1.35}
+.card .n{font-size:11px;color:var(--acc2);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.empty{color:var(--mut);font-size:14px;border:1px dashed var(--line);border-radius:16px;padding:16px}
+.install{margin-top:28px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;color:var(--mut);font-size:14px}
+/* viewer */
+.vtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.vtop h1{font-size:22px;margin:0;letter-spacing:-.02em;flex:1;min-width:200px}
+.vtop h1 small{display:block;font-size:13px;color:var(--mut);font-weight:500;letter-spacing:0}
+.vgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.stage{position:relative;background:var(--stage);border:1px solid var(--line);border-radius:24px;overflow:hidden;aspect-ratio:4/3;touch-action:none}
+.stage canvas{position:absolute;inset:0;display:block}
+.stage #ov{pointer-events:none}
+.stage .hint{position:absolute;left:16px;bottom:12px;font-size:12px;color:#7a6e60;background:rgba(255,253,248,.8);padding:4px 10px;border-radius:999px;pointer-events:none}
+.stage .tools{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.tool{width:40px;height:40px;border-radius:12px;border:1px solid #e2d5c0;background:rgba(255,253,248,.92);display:grid;place-items:center;font-size:17px;color:#2a2118;position:relative}
+.tool[aria-pressed="true"]{background:#2a2118;color:#fff;border-color:#2a2118}
+.tool:hover::after{content:attr(data-tip);position:absolute;right:48px;white-space:nowrap;background:#2a2118;color:#fff;font-size:12px;padding:4px 8px;border-radius:8px}
+.stage .ttl{position:absolute;left:18px;top:14px;color:#2a2118;pointer-events:none;max-width:70%}
+.stage .ttl .e{font-size:11px;font-weight:700;letter-spacing:.08em;color:#b9480f;text-transform:uppercase}
+.stage .ttl .t{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.stage .busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(243,236,224,.6);font-weight:600;color:#7a6e60}
+.steps{display:flex;gap:8px;overflow-x:auto;padding:12px 2px 4px;scrollbar-width:thin}
+.pill{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px 7px 7px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mut)}
+.pill .k{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--soft);font-size:12px;color:var(--ink)}
+.pill.on{background:#2a2118;border-color:#2a2118;color:#fff}
+.pill.on .k{background:var(--acc);color:#fff}
+.pill.done .k{background:var(--ok);color:#fff}
+.pill:disabled{opacity:.45;cursor:not-allowed}
+.pill.next{border-color:var(--acc);color:var(--acc2)}
+.side{display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.panel h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+.stepT{font-size:19px;font-weight:800;margin:0 0 6px;letter-spacing:-.01em}
+.stepX{margin:0 0 10px}
+.facts{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.facts li{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-top:1px dashed var(--line);padding-top:6px}
+.facts li span:first-child{color:var(--mut)}
+.facts li span:last-child{font-weight:600;text-align:right}
+.reads{display:flex;flex-wrap:wrap;gap:6px}
+.read{background:var(--soft);border-radius:12px;padding:6px 10px;font-size:12px;color:var(--mut)}
+.read b{display:block;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.nav{display:flex;gap:8px;margin-top:12px}
+.nav .btn{flex:1;justify-content:center}
+.exp{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.exp .btn{justify-content:center;border-radius:14px;padding:10px 8px;flex-direction:column;gap:2px;font-size:13px}
+.exp .btn small{font-weight:500;color:var(--mut);font-size:11px}
+.exp .btn.pri small{color:#ffe7d8}
+.exp .wide{grid-column:1/-1;flex-direction:row;white-space:normal}
+.tip{font-size:12px;color:var(--mut);margin:8px 0 0}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.links a{font-size:12px;font-weight:600;text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:5px 10px;color:var(--ink)}
+.links a:hover{border-color:var(--acc);color:var(--acc2)}
+.q{display:flex;gap:6px}
+.q input{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg)}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
+.thumbs a{display:block;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--soft)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.ideas{font-size:13px;margin-top:10px}
+.ideas ul{margin:4px 0 8px;padding-left:18px}
+.edit label{display:block;font-size:12px;color:var(--mut);margin:8px 0 3px;font-weight:600}
+.edit input[type=text],.edit textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:7px 9px;background:var(--bg)}
+.edit textarea{min-height:80px;resize:vertical}
+.sl{display:grid;grid-template-columns:110px 1fr 34px;align-items:center;gap:8px;font-size:12px}
+.sl input{width:100%;accent-color:var(--acc)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2a2118;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:99;box-shadow:0 10px 30px rgba(0,0,0,.2);max-width:90vw}
+.prog{height:4px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:8px}
+.prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
+@media (max-width:900px){.vgrid{grid-template-columns:1fr}.stage{aspect-ratio:1/1}}
+@media (max-width:560px){.wrap{padding:14px 16px 50px}.top{padding:10px 16px}.hero{padding:28px 16px 22px;border-radius:20px}.search input{font-size:16px;padding:8px 10px}.search .btn{padding:9px 14px}.stage .ttl .t{font-size:16px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#inicio"><span class="lg">🫀</span>CardioPasos 3D</a>
+  <span class="sp"></span>
+  <button class="btn sm" id="bInstall" hidden>📲 Instalar app</button>
+</header>
+
+<main class="wrap" id="vHome">
+  <section class="hero">
+    <h1>¿Qué quieres ver en 3D?</h1>
+    <p>Escribe un corazón con su cardiopatía, o un órgano. Lo armo al instante, en 3D, paso a paso y listo para tu PowerPoint.</p>
+    <form class="search" id="qForm" autocomplete="off">
+      <input id="qIn" placeholder="Ej.: corazón con CIV grande y estenosis pulmonar" aria-label="Qué quieres ver">
+      <button class="btn pri" type="submit">Mostrar en 3D</button>
+    </form>
+    <div class="chips" id="qChips"></div>
+    <div class="status" id="qStatus" role="status"></div>
+  </section>
+  <h2 class="sec">Clases listas</h2>
+  <div class="grid" id="cardsBuilt"></div>
+  <h2 class="sec">Mis clases</h2>
+  <div class="grid" id="cardsMine"></div>
+  <div class="install" id="installHelp"></div>
+</main>
+
+<main class="wrap" id="vView" hidden>
+  <div class="vtop">
+    <button class="btn sm" id="bBack">← Inicio</button>
+    <h1 id="dTitle">—<small></small></h1>
+    <button class="btn sm" id="bEdit">✎ Editar</button>
+  </div>
+  <div class="vgrid">
+    <div>
+      <div class="stage" id="stage">
+        <canvas id="ov"></canvas>
+        <div class="ttl"><div class="e" id="sEye"></div><div class="t" id="sTitle"></div></div>
+        <div class="tools">
+          <button class="tool" id="tCut" data-tip="Ver por dentro (corte)" aria-pressed="true">✂️</button>
+          <button class="tool" id="tSpin" data-tip="Girar solo" aria-pressed="true">⟳</button>
+          <button class="tool" id="tLab" data-tip="Nombres" aria-pressed="false">🏷️</button>
+          <button class="tool" id="tFlow" data-tip="Sangre en movimiento" aria-pressed="true">🩸</button>
+          <button class="tool" id="tReset" data-tip="Volver a la vista inicial">⌂</button>
+          <button class="tool" id="tFull" data-tip="Pantalla completa">⛶</button>
+        </div>
+        <div class="hint">Arrastra para girar · pellizca o rueda para zoom</div>
+        <div class="busy" id="busy" hidden>Armando el modelo…</div>
+      </div>
+      <div class="steps" id="steps"></div>
+    </div>
+    <aside class="side">
+      <div class="panel">
+        <h3 id="pStep">Paso</h3>
+        <p class="stepT" id="tTitle"></p>
+        <p class="stepX" id="tText"></p>
+        <ul class="facts" id="tFacts"></ul>
+        <div class="reads" id="tReads" style="margin-top:10px"></div>
+        <div class="nav"><button class="btn" id="bPrev">← Anterior</button><button class="btn pri" id="bNext">Siguiente →</button></div>
+      </div>
+      <div class="panel edit" id="editor" hidden></div>
+      <div class="panel">
+        <h3>Para tu PowerPoint</h3>
+        <div class="exp">
+          <button class="btn pri" id="xGif">🎞️ GIF animado<small>se mueve en cualquier PPT</small></button>
+          <button class="btn" id="xVid">🎬 Video<small>MP4, 6 segundos</small></button>
+          <button class="btn" id="xPng">🖼️ Imagen<small>PNG en alta</small></button>
+          <button class="btn" id="xCopy">📋 Copiar imagen<small>y pegar en la slide</small></button>
+          <button class="btn wide" id="xPptx">📊 Clase completa en PowerPoint (.pptx)</button>
+        </div>
+        <div class="prog" id="xProg" hidden><i></i></div>
+        <p class="tip">Cómo usarlo: descarga el GIF y en PowerPoint ve a Insertar → Imágenes. Se mueve solo en la presentación, sin la app.</p>
+      </div>
+      <div class="panel">
+        <h3>Buscar material</h3>
+        <form class="q" id="mForm"><input id="mIn" aria-label="Buscar material"><button class="btn sm pri">Buscar</button></form>
+        <div class="links" id="mLinks"></div>
+        <div class="thumbs" id="mThumbs"></div>
+        <button class="btn sm" id="mIdeas" style="margin-top:10px">✨ Ideas y datos para mis slides</button>
+        <div class="ideas" id="mOut"></div>
+      </div>
+    </aside>
+  </div>
+</main>
+<script>
+%JS%
+</script>
+</body>
+</html>
