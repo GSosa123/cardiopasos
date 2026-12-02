@@ -25,6 +25,7 @@ a{color:var(--acc2)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:-.01em;text-decoration:none;color:var(--ink);font-size:17px}
 .brand .lg{width:30px;height:30px;border-radius:9px;background:var(--acc);display:grid;place-items:center;color:#fff;font-size:17px}
 .top .sp{flex:1}
+.ver{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:1px 7px}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 14px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px;transition:background .15s,border-color .15s,transform .1s;white-space:nowrap}
 .btn:hover{border-color:#cdbfa9;background:var(--soft)}
 .btn:active{transform:scale(.97)}
@@ -127,7 +128,7 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#inicio"><span class="lg">🫀</span>CardioPasos 3D</a>
+  <a class="brand" href="#inicio"><span class="lg">🫀</span>CardioPasos 3D</a><span class="ver">v6</span>
   <span class="sp"></span>
   <button class="btn sm" id="bInstall" hidden>📲 Instalar app</button>
 </header>
@@ -1125,7 +1126,11 @@ let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; $("#bInstall").hidden=false; });
 $("#bInstall").onclick=async()=>{ if(!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice.catch(()=>{}); deferredInstall=null; $("#bInstall").hidden=true; };
 if(!IN_CLAUDE && /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone) $("#installHelp").innerHTML="📲 Para tenerla como app en el iPhone: toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>.";
-if("serviceWorker" in navigator && !IN_CLAUDE && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator && !IN_CLAUDE && location.protocol==="https:"){
+  const had=!!navigator.serviceWorker.controller; let rl=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(had&&!rl){ rl=true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
+}
 
 /* ---------- routing ---------- */
 function route(){

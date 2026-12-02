@@ -363,7 +363,11 @@ let deferredInstall=null;
 window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); deferredInstall=e; $("#bInstall").hidden=false; });
 $("#bInstall").onclick=async()=>{ if(!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice.catch(()=>{}); deferredInstall=null; $("#bInstall").hidden=true; };
 if(!IN_CLAUDE && /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone) $("#installHelp").innerHTML="📲 Para tenerla como app en el iPhone: toca <b>Compartir</b> y luego <b>Agregar a pantalla de inicio</b>.";
-if("serviceWorker" in navigator && !IN_CLAUDE && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator && !IN_CLAUDE && location.protocol==="https:"){
+  const had=!!navigator.serviceWorker.controller; let rl=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(had&&!rl){ rl=true; location.reload(); } });
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
+}
 
 /* ---------- routing ---------- */
 function route(){
