@@ -284,7 +284,7 @@ if(uImm>0.5){ float h=wallH(vObj); vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vVie
       ground:ground.visible,backVis:backMesh?backMesh.visible:true,frontVis:frontMesh?frontMesh.visible:true,cast:mesh?mesh.castShadow:true,camPos:camera.position.clone(),camQ:camera.quaternion.clone(),camZoom:camera.zoom,target:controls.target.clone()};
     state.imm=true; state.spin=false; root.rotation.y=0; controls.enabled=false; renderer.domElement.style.touchAction="none";
     clip.constant=100; cap.visible=false; if(backMesh) backMesh.visible=frontMesh.visible=false; if(mesh) mesh.castShadow=false;
-    ground.visible=false; mat.side=THREE.DoubleSide; mat.clearcoat=0.1; pMat.size=0.1; mat.needsUpdate=true;
+    ground.visible=false; mat.side=THREE.DoubleSide; mat.clearcoat=0.1; pMat.size=0.17; pMat.opacity=0.8; pMat.blending=THREE.AdditiveBlending; pMat.alphaTest=0; pMat.needsUpdate=true; mat.needsUpdate=true;
     [hemi,key,rim,fill].forEach(l=>l.visible=false);
     th=th||{}; IMM_BG.set(th.bg||'#2a0810'); IMM_FOG.color.set(th.fog||'#2a0810'); imm.dens=th.dens||0.1; IMM_FOG.density=imm.dens; lamp.color.set(th.lamp||'#ff9f80'); torch.color.set(th.spot||'#ffe2c8'); dustL.forEach(D=>D.pts.material.color.set(th.dust||'#ff6e5e')); immU.uVeinC.value.set(...(th.vein||[0.35,0.04,0.08])); immU.uImm.value=1;
     scene.background=IMM_BG; scene.fog=IMM_FOG; scene.add(rig,immAmb,...dustL.map(d=>d.pts));
@@ -305,7 +305,7 @@ if(uImm>0.5){ float h=wallH(vObj); vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vVie
     if(!state.imm) return; immGyro(false);
     const S=imm.saved; state.imm=false; immCam.fov=FOV; immCam.updateProjectionMatrix(); scene.remove(rig,immAmb,...dustL.map(d=>d.pts)); immU.uImm.value=0;
     [hemi,key,rim,fill].forEach(l=>l.visible=true);
-    scene.background=S.bg; scene.fog=S.fog; mat.side=S.side; mat.clearcoat=S.cc; pMat.size=S.psz; mat.needsUpdate=true; ground.visible=S.ground;
+    scene.background=S.bg; scene.fog=S.fog; mat.side=S.side; mat.clearcoat=S.cc; pMat.size=S.psz; pMat.opacity=1; pMat.blending=THREE.NormalBlending; pMat.alphaTest=0.25; pMat.needsUpdate=true; mat.needsUpdate=true; ground.visible=S.ground;
     clip.constant=S.clipC; cap.visible=S.capVis; if(backMesh){ backMesh.visible=S.backVis; frontMesh.visible=S.frontVis; } if(mesh) mesh.castShadow=S.cast;
     root.rotation.y=S.rotY; state.spin=S.spin; controls.enabled=true; renderer.domElement.style.touchAction=S.touch;
     camera.position.copy(S.camPos); camera.quaternion.copy(S.camQ); camera.zoom=S.camZoom; camera.updateProjectionMatrix(); controls.target.copy(S.target); controls.update();
@@ -376,7 +376,7 @@ if(uImm>0.5){ float h=wallH(vObj); vec3 dpx=dFdx(-vViewPosition), dpy=dFdy(-vVie
     const tt=state.time;
     for(const fl of flows){
       const cnt=Math.round(fl.count||0); if(!cnt) continue;
-      const L=fl.len||(fl.len=pathLen(fl.pts)); const c=hexRGB(fl.color).map(v=>Math.pow(v*0.62,2.2));
+      const L=fl.len||(fl.len=pathLen(fl.pts)); let c=hexRGB(fl.color).map(v=>Math.pow(v*0.62,2.2)); if(state.imm){ const h=hexRGB(fl.color); c=h[2]>h[0]? [0.34,0.3,0.8] : [0.85,0.1,0.08]; }
       for(let i=0;i<cnt && n<MAXP;i++){
         const u= state.phase!=null ? ((i+state.phase*3)/cnt)%1 : ((i/cnt)+tt*(fl.speed||0.12)*(6/L))%1;
         const p=pathAt(fl.pts,L,u); const j=(i*7919)%13/13-0.5, jj=(i*104729)%11/11-0.5;

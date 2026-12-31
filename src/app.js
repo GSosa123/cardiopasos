@@ -240,11 +240,11 @@ const IMM_THEME={
   cerebro:{bg:"#180f22",fog:"#180f22",dens:0.08,spot:"#f0e4ff",lamp:"#b090ff",dust:"#e2ccff",vein:[0.45,0.2,0.35]}
 };
 const immTheme=()=>IMM_THEME[isHeart()?"heart":(typeof deck.model==="string"?deck.model:"heart")]||IMM_THEME.heart;
-function curStation(){ const f=figFor(idx); return isHeart()? heartStation(f.focus) : viewer.imm.organStation(f.focus,organSpec()?.imm); }
+function curStation(){ const f=figFor(idx); if(!isHeart()&&idx===0&&organSpec()?.imm?.first) return viewer.imm.organStation([],organSpec().imm); return isHeart()? heartStation(f.focus) : viewer.imm.organStation(f.focus,organSpec()?.imm); }
 function immLabel(){
   const s=deck.steps[idx], f=figFor(idx), k=(f.focus||[])[0];
   const nm= k? (isHeart()? PARTS[k] : (organSpec()?.parts||[]).find(p=>p.id===k)?.name) : "";
-  $("#iEye").textContent=`Paso ${idx+1} de ${deck.steps.length} · ${s.title}`; $("#iName").textContent=nm||deck.title; $("#iCap").textContent=s.text||"";
+  $("#iEye").textContent=`Paso ${idx+1} de ${deck.steps.length} · ${s.title}`; const fst=!isHeart()&&idx===0&&organSpec()?.imm?.first; $("#iName").textContent=fst||nm||deck.title; $("#iCap").textContent=s.text||"";
 }
 function setImmUI(on){ $("#stage").classList.toggle("imm",on); $("#imx").hidden=!on; document.documentElement.classList.toggle("imm-on",on); }
 function fsEnter(){ const st=$("#stage"); try{ const f=st.requestFullscreen||st.webkitRequestFullscreen; if(f){ const p=f.call(st); p&&p.catch&&p.catch(()=>{}); } }catch(e){} }

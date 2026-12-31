@@ -166,7 +166,7 @@ const ORGANS = {
     {id:"vl",name:"Ventrículos laterales",shape:"ellipsoid",c:[-0.55,0.95,0.1],r:[0.22,0.32,1.25],color:"#8fc1e6",hole:true},
     {id:"vl2",name:"Ventrículos laterales",shape:"ellipsoid",c:[0.55,0.95,0.1],r:[0.22,0.32,1.25],color:"#8fc1e6",hole:true},
     {id:"cc",name:"Cuerpo calloso",shape:"tube",pts:[[0,1.25,1.4],[0,1.55,0],[0,1.3,-1.3]],r:0.2,color:"#f3ece2"}]},
-  ojo:{name:"Ojo",paint:[{c:[0,0.6,0.8],r:0.95,color:"#e2cf94"}],imm:{p:[0,0.6,-0.35],l:[0,0.6,1.6],skip:["esc","vit"]},cut:{n:[-1,0,0],d:0},cam:[12,1.5,10],capColor:"#efe6d8",k:0.2,parts:[
+  ojo:{name:"Ojo",paint:[{c:[0,0.6,0.8],r:0.95,color:"#e2cf94"}],imm:{p:[0,0.6,-1.2],l:[0,0.6,1.6],skip:["esc","vit"],first:"Cristalino"},cut:{n:[-1,0,0],d:0},cam:[12,1.5,10],capColor:"#efe6d8",k:0.2,parts:[
     {id:"esc",name:"Esclera",shape:"ellipsoid",c:[0,0.6,0],r:[2.2,2.2,2.25],color:"#f3eee6"},
     {id:"ret",name:"Retina",shape:"ellipsoid",c:[0,0.6,-0.6],r:[1.9,1.9,1.37],color:"#c4502f",hole:true},
     {id:"cor",name:"Córnea",shape:"ellipsoid",c:[0,0.6,1.75],r:[1.0,1.0,0.75],color:"#b9d6ee"},
