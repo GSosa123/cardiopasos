@@ -128,7 +128,7 @@ function organModel(spec,fig){
     }
     anchors[p.id]=p.anchor||labelPoint(p);
   }
-  return {solids,holes,paint:[],flows:[],anchors,partNames:names,k:spec.k||0.25,kh:0.12,capColor:spec.capColor||"#c98e7c",cut:spec.cut||{n:[0,0,-1],d:0}};
+  return {solids,holes,paint:spec.paint||[],flows:[],anchors,partNames:names,k:spec.k||0.25,kh:0.12,capColor:spec.capColor||"#c98e7c",cut:spec.cut||{n:[0,0,-1],d:0}};
 }
 function extendTube(pts,s){ if(pts.length<2) return pts; const a=pts[0],b=pts[1],y=pts[pts.length-2],z=pts[pts.length-1];
   const d0=V3.sub(a,b),L0=V3.len(d0)||1, d1=V3.sub(z,y),L1=V3.len(d1)||1; return [V3.add(a,V3.mul(d0,s/L0)),...pts,V3.add(z,V3.mul(d1,s/L1))]; }
@@ -166,12 +166,13 @@ const ORGANS = {
     {id:"vl",name:"Ventrículos laterales",shape:"ellipsoid",c:[-0.55,0.95,0.1],r:[0.22,0.32,1.25],color:"#8fc1e6",hole:true},
     {id:"vl2",name:"Ventrículos laterales",shape:"ellipsoid",c:[0.55,0.95,0.1],r:[0.22,0.32,1.25],color:"#8fc1e6",hole:true},
     {id:"cc",name:"Cuerpo calloso",shape:"tube",pts:[[0,1.25,1.4],[0,1.55,0],[0,1.3,-1.3]],r:0.2,color:"#f3ece2"}]},
-  ojo:{name:"Ojo",imm:{p:[0,0.6,-0.35],l:[0,0.6,1.6]},cut:{n:[-1,0,0],d:0},cam:[12,1.5,10],capColor:"#efe6d8",k:0.2,parts:[
-    {id:"esc",name:"Esclera",shape:"ellipsoid",c:[0,0.6,0],r:[2.2,2.2,2.25],color:"#f3eee6",hollow:0.18,lining:"#d4574a"},
+  ojo:{name:"Ojo",paint:[{c:[0,0.6,0.8],r:0.95,color:"#e2cf94"}],imm:{p:[0,0.6,-0.35],l:[0,0.6,1.6],skip:["esc","vit"]},cut:{n:[-1,0,0],d:0},cam:[12,1.5,10],capColor:"#efe6d8",k:0.2,parts:[
+    {id:"esc",name:"Esclera",shape:"ellipsoid",c:[0,0.6,0],r:[2.2,2.2,2.25],color:"#f3eee6"},
+    {id:"ret",name:"Retina",shape:"ellipsoid",c:[0,0.6,-0.6],r:[1.9,1.9,1.37],color:"#c4502f",hole:true},
     {id:"cor",name:"Córnea",shape:"ellipsoid",c:[0,0.6,1.75],r:[1.0,1.0,0.75],color:"#b9d6ee"},
     {id:"iris",name:"Iris",shape:"torus",c:[0,0.6,1.62],R:0.8,r:0.12,rot:[Math.PI/2,0,0],color:"#4f8a6a"},
     {id:"cri",name:"Cristalino",shape:"ellipsoid",c:[0,0.6,1.15],r:[0.78,0.78,0.38],color:"#efe0a0"},
-    {id:"vit",name:"Humor vítreo",shape:"ellipsoid",c:[0,0.6,-0.1],r:[1.75,1.75,1.65],color:"#d6e7ef",hole:true},
+    {id:"vit",name:"Humor vítreo",shape:"ellipsoid",c:[0,0.6,-0.45],r:[1.75,1.75,1.2],color:"#d6e7ef",hole:true},
     {id:"nop",name:"Nervio óptico",shape:"tube",pts:[[0,0.4,-2.0],[0.3,0.2,-3.0],[0.7,0.0,-4.4]],r:0.48,color:"#ead2b2"},
     {id:"mus",name:"Músculo recto superior",shape:"tube",pts:[[0,2.75,0.8],[0,2.9,-1.0],[0.3,1.6,-3.6]],r:[0.22,0.3,0.25],color:"#b84a42"}]}
 };

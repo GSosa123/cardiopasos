@@ -123,24 +123,26 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--
 .prog{height:4px;border-radius:4px;background:var(--soft);overflow:hidden;margin-top:8px}
 .prog i{display:block;height:100%;background:var(--acc);width:0;transition:width .2s}
 /* inmersivo */
-html.imm-on,html.imm-on body{overflow:hidden;overscroll-behavior:none}
-.stage.imm{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;margin:0;z-index:200;border:0;border-radius:0;aspect-ratio:auto;touch-action:none;background:#2a0a0a;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.stage.imm .tools,.stage.imm .hint{display:none}
-.stage.imm .ttl{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.7);max-width:55%;top:max(14px,env(safe-area-inset-top));left:max(18px,env(safe-area-inset-left))}
-.stage.imm .ttl .e{color:#ffb08a}
-.imx{position:absolute;inset:0;pointer-events:none;z-index:5}
+html.imm-on,html.imm-on body{overflow:hidden;overscroll-behavior:none;height:100%}
+.stage.imm{position:fixed;inset:0;width:100vw;height:100vh;width:100dvw;height:100dvh;max-width:none;max-height:none;margin:0;z-index:200;border:0;border-radius:0;aspect-ratio:auto;touch-action:none;background:#1a0608;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.stage.imm canvas{width:100%!important;height:100%!important}
+.stage.imm .tools,.stage.imm .hint,.stage.imm .ttl{display:none}
+.imx{position:absolute;inset:0;pointer-events:none;z-index:5;color:#fff;animation:imfade 1.2s ease both}
+@keyframes imfade{from{opacity:0}to{opacity:1}}
 .imx>*{pointer-events:auto}
-.imx .ib{width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(30,10,10,.6);color:#fff;font-size:24px;line-height:1;display:grid;place-items:center;padding:0;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);touch-action:none}
-.imx .ib:active{background:rgba(217,95,30,.85)}
-.imx .exit{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));width:auto;height:40px;border-radius:999px;padding:0 16px;font-size:15px;font-weight:700;background:rgba(217,95,30,.92);border-color:transparent}
-.imx .icap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(14px,env(safe-area-inset-bottom)) + 118px);width:min(560px,92vw);text-align:center;color:#fff;font-size:14px;text-shadow:0 1px 8px rgba(0,0,0,.8);pointer-events:none}
-.imx .ibar{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:none}
-.imx .ibar>*{pointer-events:auto}
-.imx .irow{display:flex;align-items:center;gap:12px}
-.imx .irow .btn{background:rgba(30,10,10,.6);color:#fff;border-color:rgba(255,255,255,.35)}
-.imx .ilab{color:#fff;font-size:12px;opacity:.85;min-width:44px;text-align:center}
-.stage.stereo .ttl,.stage.stereo .icap{display:none}
-.stage.stereo .ibar{opacity:.7}
+.imx .ivig{pointer-events:none;position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(0,0,0,0) 52%,rgba(0,0,0,.55) 100%)}
+.imx .ib{width:52px;height:52px;border-radius:50%;border:1px solid rgba(255,255,255,.3);background:rgba(20,8,8,.5);color:#fff;font-size:26px;line-height:1;display:grid;place-items:center;padding:0;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);touch-action:none;-webkit-tap-highlight-color:transparent}
+.imx .ib.big{width:68px;height:68px;font-size:34px;background:rgba(217,95,30,.55);border-color:rgba(255,255,255,.45)}
+.imx .ib:active{background:rgba(217,95,30,.95)}
+.imx .exit{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));width:auto;height:44px;border-radius:999px;padding:0 18px;font-size:15px;font-weight:700;background:rgba(20,8,8,.55)}
+.imx .iside{position:absolute;right:max(14px,env(safe-area-inset-right));top:calc(max(14px,env(safe-area-inset-top)) + 56px);font-size:22px}
+.imx .ilabel{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));max-width:calc(100% - 150px);pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.8)}
+.imx .ilabel small{display:block;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#ffb08a}
+.imx .ilabel b{display:block;font-size:clamp(20px,4.5vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.imx .icap{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(max(16px,env(safe-area-inset-bottom)) + 92px);width:min(520px,88vw);text-align:center;font-size:13px;line-height:1.4;opacity:.85;text-shadow:0 1px 8px rgba(0,0,0,.9);pointer-events:none}
+.imx .irow{position:absolute;left:0;right:0;bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:center;align-items:center;gap:14px;pointer-events:none}
+.imx .irow>*{pointer-events:auto}
+@media (max-height:480px){.imx .icap{display:none}.imx .irow{left:auto;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));width:auto}.imx .ib.big{width:60px;height:60px}}
 .toast{z-index:300}
 @media (max-width:900px){.steps{display:none}.mbar{display:flex;gap:8px;margin:0 auto 10px;max-width:620px;position:sticky;top:62px;z-index:15}.mbar .btn{width:48px;justify-content:center;font-size:22px;padding:6px 0;flex:none}.mbar select{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 14px;background:var(--card);font-weight:600;font-size:15px}.vgrid{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:auto;height:min(60vh,92vw);max-width:620px;margin:0 auto}}
 @media (max-width:560px){.stage .tools{flex-direction:row;top:auto;bottom:44px;right:50%;transform:translateX(50%)}.tool{width:36px;height:36px;font-size:15px}.tool:hover::after{display:none}.stage .hint{left:50%;transform:translateX(-50%);white-space:nowrap;bottom:10px}.vtop h1{font-size:19px}.wrap{padding:14px 16px 50px}.top{padding:10px 16px}.hero{padding:28px 16px 22px;border-radius:20px}.search input{font-size:16px;padding:8px 10px}.search .btn{padding:9px 14px}.stage .ttl .t{font-size:16px}}
@@ -148,7 +150,7 @@ html.imm-on,html.imm-on body{overflow:hidden;overscroll-behavior:none}
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="#inicio"><span class="lg">🫀</span>CardioPasos 3D</a><span class="ver">v7</span>
+  <a class="brand" href="#inicio"><span class="lg">🫀</span>CardioPasos 3D</a><span class="ver">v8</span>
   <span class="sp"></span>
   <button class="btn sm" id="bInstall" hidden>📲 Instalar app</button>
 </header>
@@ -195,17 +197,16 @@ html.imm-on,html.imm-on body{overflow:hidden;overscroll-behavior:none}
         <div class="hint">Desliza de lado para girar · pellizca para zoom</div>
         <div class="busy" id="busy" hidden>Armando el modelo…</div>
         <div class="imx" id="imx" hidden>
+          <div class="ivig"></div>
           <button class="ib exit" id="iExit" aria-label="Salir">✕ Salir</button>
+          <div class="ilabel"><small id="iEye"></small><b id="iName"></b></div>
+          <button class="ib iside" id="iGyro" aria-label="Mirar moviendo el teléfono" hidden>📱</button>
           <div class="icap" id="iCap"></div>
-          <div class="ibar">
-            <div class="irow"><button class="btn sm" id="iVR">👓 Lentes 3D</button><button class="btn sm" id="iXR" hidden>🥽 Entrar con WebXR</button></div>
-            <div class="irow">
-              <button class="ib" id="iPrev" aria-label="Paso anterior">‹</button>
-              <button class="ib" id="iBack" aria-label="Retroceder">−</button>
-              <span class="ilab" id="iLab">Mover</span>
-              <button class="ib" id="iFwd" aria-label="Avanzar">+</button>
-              <button class="ib" id="iNext" aria-label="Paso siguiente">›</button>
-            </div>
+          <div class="irow">
+            <button class="ib" id="iPrev" aria-label="Paso anterior">‹</button>
+            <button class="ib big" id="iBack" aria-label="Retroceder">−</button>
+            <button class="ib big" id="iFwd" aria-label="Avanzar">+</button>
+            <button class="ib" id="iNext" aria-label="Paso siguiente">›</button>
           </div>
         </div>
       </div>
