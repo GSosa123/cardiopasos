@@ -136,7 +136,7 @@ function labelPoint(p){ if(p.shape==="tube"){ const m=p.pts[Math.floor(p.pts.len
 function shade(hex,amt){ const c=hexRGB(hex||"#cccccc").map(v=>clamp(v+(amt<0?v*amt:(1-v)*amt),0,1)); return "#"+c.map(v=>Math.round(v*255).toString(16).padStart(2,"0")).join(""); }
 
 const ORGANS = {
-  pulmones:{name:"Pulmones y vía aérea",cut:{n:[0,0,-1],d:0},capColor:"#e3a1a3",k:0.3,parts:[
+  pulmones:{name:"Pulmones y vía aérea",imm:{p:[0,4.7,0.2],l:[0,2.4,0.1]},cut:{n:[0,0,-1],d:0},capColor:"#e3a1a3",k:0.3,parts:[
     {id:"pd",name:"Pulmón derecho",shape:"ellipsoid",c:[-1.95,0,0],r:[1.55,2.9,1.5],rot:[0,0,-0.08],color:"#e9959a",bump:0.04,bf:4},
     {id:"pi",name:"Pulmón izquierdo",shape:"ellipsoid",c:[1.95,-0.1,0],r:[1.4,2.8,1.45],rot:[0,0,0.08],color:"#e48c92",bump:0.04,bf:4},
     {id:"tra",name:"Tráquea",shape:"tube",pts:[[0,5.2,0.2],[0,2.7,0.1]],r:0.38,color:"#efe2cc",hollow:0.12,lining:"#d98b86"},
@@ -166,7 +166,7 @@ const ORGANS = {
     {id:"vl",name:"Ventrículos laterales",shape:"ellipsoid",c:[-0.55,0.95,0.1],r:[0.22,0.32,1.25],color:"#8fc1e6",hole:true},
     {id:"vl2",name:"Ventrículos laterales",shape:"ellipsoid",c:[0.55,0.95,0.1],r:[0.22,0.32,1.25],color:"#8fc1e6",hole:true},
     {id:"cc",name:"Cuerpo calloso",shape:"tube",pts:[[0,1.25,1.4],[0,1.55,0],[0,1.3,-1.3]],r:0.2,color:"#f3ece2"}]},
-  ojo:{name:"Ojo",cut:{n:[-1,0,0],d:0},cam:[12,1.5,10],capColor:"#efe6d8",k:0.2,parts:[
+  ojo:{name:"Ojo",imm:{p:[0,0.6,-0.35],l:[0,0.6,1.6]},cut:{n:[-1,0,0],d:0},cam:[12,1.5,10],capColor:"#efe6d8",k:0.2,parts:[
     {id:"esc",name:"Esclera",shape:"ellipsoid",c:[0,0.6,0],r:[2.2,2.2,2.25],color:"#f3eee6",hollow:0.18,lining:"#d4574a"},
     {id:"cor",name:"Córnea",shape:"ellipsoid",c:[0,0.6,1.75],r:[1.0,1.0,0.75],color:"#b9d6ee"},
     {id:"iris",name:"Iris",shape:"torus",c:[0,0.6,1.62],R:0.8,r:0.12,rot:[Math.PI/2,0,0],color:"#4f8a6a"},
@@ -175,3 +175,19 @@ const ORGANS = {
     {id:"nop",name:"Nervio óptico",shape:"tube",pts:[[0,0.4,-2.0],[0.3,0.2,-3.0],[0.7,0.0,-4.4]],r:0.48,color:"#ead2b2"},
     {id:"mus",name:"Músculo recto superior",shape:"tube",pts:[[0,2.75,0.8],[0,2.9,-1.0],[0.3,1.6,-3.6]],r:[0.22,0.3,0.25],color:"#b84a42"}]}
 };
+
+/* ---------- cámaras del modo inmersivo (dentro del corazón) ---------- */
+const HEART_ST={
+  rv:{p:[-1.0,-0.45,0.5],l:[-0.3,1.0,1.25]}, rvot:{p:[-0.9,0.0,0.75],l:[-0.1,2.3,1.3]},
+  ra:{p:[-2.3,1.45,0.1],l:[-1.5,0.3,0.4]}, la:{p:[1.05,1.75,-0.7],l:[1.1,0.4,-0.5]},
+  lv:{p:[1.3,-0.8,-0.35],l:[0.4,0.6,-0.05]}, ao:{p:[0.25,2.0,0.1],l:[0.3,3.8,-0.2]},
+  pa:{p:[-0.05,2.15,1.3],l:[0.7,3.35,0.5]}, svc:{p:[-2.45,4.1,0.0],l:[-2.4,2.0,0.1]}, ivc:{p:[-2.25,-1.6,-0.2],l:[-2.3,0.6,0.0]},
+  pv:{p:[1.0,1.7,-0.8],l:[2.9,1.9,-1.4]}, coa:{p:[1.15,4.5,-1.15],l:[2.0,4.1,-2.15]}
+};
+const HEART_ALIAS={rvh:"rv",septum:"rv",tv:"ra",mv:"la",vsd:"rv",patch:"rv",pda:"pa"};
+function heartStation(focus){
+  const f=focus||[]; const k=f.find(x=>HEART_ST[x]||HEART_ALIAS[x]); if(!k) return HEART_ST.rv;
+  const st={...HEART_ST[HEART_ST[k]?k:HEART_ALIAS[k]]};
+  const look={vsd:[0.12,0.15,0.2],patch:[0.12,0.15,0.2],septum:[0.25,-0.6,0.15],tv:[-1.65,0.55,0.35],mv:[1.05,0.75,-0.5],pda:[1.55,3.5,-0.25]}[k];
+  if(look) st.l=look; return st;
+}

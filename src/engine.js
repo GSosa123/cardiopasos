@@ -146,13 +146,13 @@ function createViewer(host, overlay){
   renderer.domElement.style.touchAction='pan-y';
   /* one finger: sideways drag turns the model, vertical drag scrolls the page; two fingers: zoom (OrbitControls) */
   { let t0=null, mode=null; const el=renderer.domElement;
-    host.addEventListener("touchstart",ev=>{ if(ev.touches.length!==1) { t0=null; return; } ev.stopPropagation(); const t=ev.touches[0]; t0={x:t.clientX,y:t.clientY,rx:root.rotation.y,rt:root.rotation.x}; mode=null; },{capture:true,passive:true});
-    host.addEventListener("touchmove",ev=>{ if(ev.touches.length!==1||!t0) return; ev.stopPropagation(); const t=ev.touches[0]; const dx=t.clientX-t0.x, dy=t.clientY-t0.y;
+    host.addEventListener("touchstart",ev=>{ if(state.imm) return; if(ev.touches.length!==1) { t0=null; return; } ev.stopPropagation(); const t=ev.touches[0]; t0={x:t.clientX,y:t.clientY,rx:root.rotation.y,rt:root.rotation.x}; mode=null; },{capture:true,passive:true});
+    host.addEventListener("touchmove",ev=>{ if(state.imm){ if(ev.cancelable) ev.preventDefault(); return; } if(ev.touches.length!==1||!t0) return; ev.stopPropagation(); const t=ev.touches[0]; const dx=t.clientX-t0.x, dy=t.clientY-t0.y;
       if(!mode && Math.hypot(dx,dy)>8) mode=Math.abs(dx)>Math.abs(dy)*1.2?"turn":"scroll";
       if(mode==="turn"){ if(ev.cancelable) ev.preventDefault(); state.spin=false; root.rotation.y=t0.rx+dx*0.012; } },{capture:true,passive:false});
-    host.addEventListener("touchend",ev=>{ if(t0&&ev.touches.length===0){ ev.stopPropagation(); t0=null; } },{capture:true,passive:true});
+    host.addEventListener("touchend",ev=>{ if(state.imm) return; if(t0&&ev.touches.length===0){ ev.stopPropagation(); t0=null; } },{capture:true,passive:true});
   }
-  scene.add(new THREE.HemisphereLight(0xfff6ea,0xb9a48e,0.75));
+  const hemi=new THREE.HemisphereLight(0xfff6ea,0xb9a48e,0.75); scene.add(hemi);
   const key=new THREE.DirectionalLight(0xffffff,1.25); key.position.set(6,10,9); key.castShadow=true;
   key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:1,far:40}); scene.add(key);
   const rim=new THREE.DirectionalLight(0xffe2c4,0.55); rim.position.set(-8,4,-6); scene.add(rim);
@@ -184,8 +184,153 @@ function createViewer(host, overlay){
   const points=new THREE.Points(pGeo,pMat); points.renderOrder=3; root.add(points);
   let flows=[], parts=[];
 
-  const state={spin:true, cut:false, labels:[], focus:[], showLabels:false, cutN:[0,0,-1], cutD:0.25, time:0, flowOn:true, extraAngle:0, spinT:0};
-  let anchors={};
+  const state={imm:false, spin:true, cut:false, labels:[], focus:[], showLabels:false, cutN:[0,0,-1], cutD:0.25, time:0, flowOn:true, extraAngle:0, spinT:0};
+  let anchors={}, lastField=null, lastModel=null;
+
+
+  /* ============ modo inmersivo: estar DENTRO del órgano ============ */
+  const imm={stereo:false,xr:null,yaw:0,pitch:0,dragYaw:0,gyro:false,gyroHave:false,gyroOff:0,recenter:false,move:0,vel:0,go:null,saved:null,xrMove:0,base:null,t:0};
+  const IPD=0.2, MARGIN=0.1, FOV=75;
+  const immCam=new THREE.PerspectiveCamera(FOV,1,0.04,80); immCam.rotation.order="YXZ";
+  const rig=new THREE.Group(); rig.add(immCam);
+  const lamp=new THREE.PointLight(0xffb98f,0.5,9,1.3); immCam.add(lamp);
+  const immAmb=new THREE.HemisphereLight(0xff9d84,0x4a1414,0.22);
+  const IMM_BG=new THREE.Color("#2a0a0a"), IMM_FOG=new THREE.FogExp2(0x2a0808,0.11);
+  const DN=260, DH=2.6, dPos=new Float32Array(DN*3), dVel=new Float32Array(DN*3);
+  for(let i=0;i<DN*3;i++){ dPos[i]=(Math.random()*2-1)*DH; dVel[i]=(Math.random()*2-1)*0.12; }
+  const dGeo=new THREE.BufferGeometry(); dGeo.setAttribute("position",new THREE.BufferAttribute(dPos,3));
+  const dust=new THREE.Points(dGeo,new THREE.PointsMaterial({size:0.07,map:pMat.map,color:0xff6e5e,transparent:true,opacity:0.8,depthWrite:false,sizeAttenuation:true}));
+  dust.frustumCulled=false;
+  const fval=(x,y,z)=>lastField?lastField.f(x,y,z):1;
+  const DIRS=(()=>{ const a=[]; const N=14; for(let i=0;i<N;i++){ const y=1-2*(i+.5)/N, r=Math.sqrt(1-y*y), t=i*2.39996; a.push([Math.cos(t)*r,y,Math.sin(t)*r]); } return a; })();
+  function rayFree(p,d,maxD){ let t=0; for(let i=0;i<28&&t<maxD;i++){ const v=fval(p[0]+d[0]*t,p[1]+d[1]*t,p[2]+d[2]*t); if(v<0.02) return t; t+=Math.max(v,0.06); } return maxD; }
+  function enclosed(p){ let hit=0; for(const d of DIRS) if(rayFree(p,d,6)<6) hit++; return hit/DIRS.length; }
+  const okAt=(x,y,z)=>fval(x,y,z)>MARGIN && enclosed([x,y,z])>=0.6;
+  function findFree(p){ if(!lastField||okAt(p[0],p[1],p[2])) return p; let best=null,bv=-1e9;
+    for(let r=0.15;r<=1.5&&!best;r+=0.15) for(const d of DIRS){ const q=[p[0]+d[0]*r,p[1]+d[1]*r,p[2]+d[2]*r]; const v=fval(q[0],q[1],q[2]); if(v>MARGIN&&v>bv&&enclosed(q)>=0.6){ bv=v; best=q; } }
+    return best||p; }
+  function autoStation(){
+    const c=[]; (lastModel?.holes||[]).forEach(h=>{ if(h.k==="t") c.push(h.pts[Math.floor(h.pts.length/2)]); else if(h.c) c.push(h.c); });
+    const mn=lastField.mn, mx=lastField.mx; c.push(mn.map((v,i)=>(v+mx[i])/2));
+    let best=null,bv=-1e9; for(const q of c){ const v=fval(q[0],q[1],q[2]); if(v>bv&&enclosed(q)>=0.6){ bv=v; best=q; } }
+    if(!best) best=c[0];
+    let bd=DIRS[0],bl=-1; for(const d of DIRS){ const l=rayFree(best,d,8); if(l>bl){ bl=l; bd=d; } }
+    return {p:best,l:[best[0]+bd[0]*2,best[1]+bd[1]*2,best[2]+bd[2]*2]};
+  }
+  function organStation(focus,base){
+    const b=base||(state.imm&&imm.base)||autoStation(); const a=(focus||[]).map(k=>lastModel?.anchors?.[k]).find(Boolean);
+    return {p:b.p,l:(a&&V3.len(V3.sub(a,b.p))>0.5)?a:b.l};
+  }
+  function lookAngles(p,l){ const d=V3.sub(l,p), L=V3.len(d)||1; return {yaw:Math.atan2(-d[0],-d[2]), pitch:Math.asin(clampN(d[1]/L,-1,1))}; }
+  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const wrapPi=a=>{ while(a>Math.PI) a-=2*Math.PI; while(a<-Math.PI) a+=2*Math.PI; return a; };
+  const sstep=t=>t*t*(3-2*t);
+  const _v=new THREE.Vector3(), _q=new THREE.Quaternion(), _Y=new THREE.Vector3(0,1,0);
+  function fwd(){ immCam.updateWorldMatrix(true,false); return immCam.getWorldDirection(_v); }
+  function tryMove(dx,dy,dz){
+    const p=rig.position;
+    if(okAt(p.x+dx,p.y+dy,p.z+dz)){ p.x+=dx; p.y+=dy; p.z+=dz; return true; }
+    let moved=false;
+    for(const [ax,ay,az] of [[dx,0,0],[0,dy,0],[0,0,dz]]) if((ax||ay||az)&&okAt(p.x+ax,p.y+ay,p.z+az)){ p.x+=ax; p.y+=ay; p.z+=az; moved=true; }
+    return moved;
+  }
+  function nudge(d){ const f=fwd(); tryMove(f.x*d,f.y*d,f.z*d); }
+  /* gyroscope */
+  const devQ=new THREE.Quaternion(), _e=new THREE.Euler(), _q1=new THREE.Quaternion(-Math.sqrt(0.5),0,0,Math.sqrt(0.5)), _q0=new THREE.Quaternion(), _Z=new THREE.Vector3(0,0,1);
+  function onDev(e){
+    if(e.alpha==null&&e.beta==null) return; imm.gyroHave=true;
+    const r=Math.PI/180, o=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*r;
+    _e.set((e.beta||0)*r,(e.alpha||0)*r,-(e.gamma||0)*r,"YXZ"); devQ.setFromEuler(_e); devQ.multiply(_q1); devQ.multiply(_q0.setFromAxisAngle(_Z,-o));
+  }
+  function immGyro(on){
+    if(!on){ window.removeEventListener("deviceorientation",onDev,true); imm.gyro=false; imm.gyroHave=false; return Promise.resolve("off"); }
+    const DOE=window.DeviceOrientationEvent; if(!DOE) return Promise.resolve("na");
+    const start=()=>{ window.addEventListener("deviceorientation",onDev,true); imm.gyro=true; imm.recenter=true; return "ok"; };
+    if(typeof DOE.requestPermission==="function") return DOE.requestPermission().then(r=>r==="granted"?start():"denied").catch(()=>"denied");
+    return Promise.resolve(start());
+  }
+  /* drag / pinch / wheel */
+  { const el=renderer.domElement, ptrs=new Map(); let pd=0;
+    el.addEventListener("pointerdown",ev=>{ if(!state.imm||imm.xr) return; try{ el.setPointerCapture(ev.pointerId); }catch(e){} ptrs.set(ev.pointerId,{x:ev.clientX,y:ev.clientY}); if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pd=Math.hypot(a.x-b.x,a.y-b.y); } });
+    el.addEventListener("pointermove",ev=>{ if(!state.imm||imm.xr||!ptrs.has(ev.pointerId)) return; const o=ptrs.get(ev.pointerId), dx=ev.clientX-o.x, dy=ev.clientY-o.y; o.x=ev.clientX; o.y=ev.clientY;
+      if(ptrs.size===1){ const k=0.0055; if(imm.gyro&&imm.gyroHave) imm.dragYaw+=dx*k; else { imm.yaw+=dx*k; imm.pitch=clampN(imm.pitch+dy*k,-1.45,1.45); } }
+      else if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y); nudge((d-pd)*0.012); pd=d; } });
+    const up=ev=>{ ptrs.delete(ev.pointerId); pd=0; };
+    el.addEventListener("pointerup",up); el.addEventListener("pointercancel",up);
+    el.addEventListener("wheel",ev=>{ if(!state.imm) return; ev.preventDefault(); nudge(-ev.deltaY*0.004); },{passive:false});
+  }
+  function immEnter(st){
+    if(state.imm||!lastField) return false;
+    const S=imm.saved={spin:state.spin,rotY:root.rotation.y,clipC:clip.constant,capVis:cap.visible,bg:scene.background,fog:scene.fog,side:mat.side,cc:mat.clearcoat,psz:pMat.size,exp:renderer.toneMappingExposure,touch:renderer.domElement.style.touchAction,
+      ground:ground.visible,backVis:backMesh?backMesh.visible:true,frontVis:frontMesh?frontMesh.visible:true,cast:mesh?mesh.castShadow:true,camPos:camera.position.clone(),camQ:camera.quaternion.clone(),camZoom:camera.zoom,target:controls.target.clone()};
+    state.imm=true; state.spin=false; root.rotation.y=0; controls.enabled=false; renderer.domElement.style.touchAction="none";
+    clip.constant=100; cap.visible=false; if(backMesh) backMesh.visible=frontMesh.visible=false; if(mesh) mesh.castShadow=false;
+    ground.visible=false; mat.side=THREE.DoubleSide; mat.clearcoat=0.1; pMat.size=0.14; mat.needsUpdate=true;
+    [hemi,key,rim,fill].forEach(l=>l.visible=false);
+    scene.background=IMM_BG; scene.fog=IMM_FOG; scene.add(rig,immAmb,dust);
+    imm.base=st||autoStation(); const p=findFree(imm.base.p); rig.position.set(p[0],p[1],p[2]);
+    const a=lookAngles(p,imm.base.l); imm.yaw=a.yaw; imm.pitch=a.pitch; imm.dragYaw=0; imm.go=null; imm.vel=0; imm.move=0; imm.recenter=true; imm.stereo=false;
+    immCam.position.set(0,0,0); return true;
+  }
+  function immGoto(st){
+    if(!state.imm) return; const p=findFree(st.p), a=lookAngles(p,st.l);
+    imm.base=st; imm.go={t:0,dur:1.1,p0:rig.position.clone(),p1:new THREE.Vector3(p[0],p[1],p[2]),y0:imm.yaw,y1:imm.yaw+wrapPi(a.yaw-imm.yaw),a0:imm.pitch,a1:a.pitch};
+    if(imm.gyro&&imm.gyroHave){ imm.yaw=a.yaw; imm.dragYaw=0; imm.recenter=true; }
+  }
+  function immStopXR(){ if(imm.xr){ try{ imm.xr.end(); }catch(e){} } }
+  function immExit(){
+    if(!state.imm) return; immStopXR(); immGyro(false); immStereo(false);
+    const S=imm.saved; state.imm=false; scene.remove(rig,immAmb,dust);
+    [hemi,key,rim,fill].forEach(l=>l.visible=true);
+    scene.background=S.bg; scene.fog=S.fog; mat.side=S.side; mat.clearcoat=S.cc; pMat.size=S.psz; mat.needsUpdate=true; ground.visible=S.ground;
+    clip.constant=S.clipC; cap.visible=S.capVis; if(backMesh){ backMesh.visible=S.backVis; frontMesh.visible=S.frontVis; } if(mesh) mesh.castShadow=S.cast;
+    root.rotation.y=S.rotY; state.spin=S.spin; controls.enabled=true; renderer.domElement.style.touchAction=S.touch;
+    camera.position.copy(S.camPos); camera.quaternion.copy(S.camQ); camera.zoom=S.camZoom; camera.updateProjectionMatrix(); controls.target.copy(S.target); controls.update();
+    renderer.setScissorTest(false); resize(); last=performance.now(); imm.saved=null;
+    const ctx=overlay.getContext("2d"); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,overlay.width,overlay.height);
+  }
+  function immStereo(on){ imm.stereo=!!on; if(!on){ renderer.setScissorTest(false); renderer.setViewport(0,0,W(),Hh()); } }
+  function immUpdate(dt){
+    imm.t+=dt;
+    if(imm.go){ const g=imm.go; g.t+=dt/g.dur; const k=sstep(Math.min(1,g.t)); rig.position.lerpVectors(g.p0,g.p1,k);
+      if(!(imm.gyro&&imm.gyroHave)){ imm.yaw=g.y0+(g.y1-g.y0)*k; imm.pitch=g.a0+(g.a1-g.a0)*k; } if(g.t>=1) imm.go=null; }
+    else { const mv=imm.xrMove||imm.move; imm.vel+=(mv*1.5-imm.vel)*Math.min(1,dt*6); if(Math.abs(imm.vel)>0.01) nudge(imm.vel*dt); }
+    if(!imm.xr){
+      if(imm.gyro&&imm.gyroHave){
+        if(imm.recenter){ const f=_v.set(0,0,-1).applyQuaternion(devQ); imm.gyroOff=imm.yaw-Math.atan2(-f.x,-f.z); imm.dragYaw=0; imm.recenter=false; }
+        _q.setFromAxisAngle(_Y,imm.gyroOff+imm.dragYaw); immCam.quaternion.copy(_q).multiply(devQ);
+      } else immCam.rotation.set(imm.pitch,imm.yaw,0);
+    }
+    const rp=rig.position;
+    for(let i=0;i<DN;i++){ for(let a=0;a<3;a++){ const j=i*3+a; dPos[j]+=dVel[j]*dt; const d=dPos[j]-rp.getComponent(a); if(d>DH) dPos[j]-=2*DH; else if(d<-DH) dPos[j]+=2*DH; } }
+    dGeo.attributes.position.needsUpdate=true;
+    lamp.intensity=0.5+0.2*Math.pow(Math.max(0,Math.sin(imm.t*6.5)),3);
+    placeParticles();
+  }
+  function immRender(){
+    const w=W(), h=Hh(); const ctx=overlay.getContext("2d"); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,overlay.width,overlay.height);
+    if(!imm.stereo){ immCam.aspect=w/h; immCam.updateProjectionMatrix(); renderer.render(scene,immCam); return; }
+    const hw=Math.floor(w/2); immCam.aspect=hw/h; immCam.updateProjectionMatrix(); immCam.updateMatrixWorld(true);
+    const right=new THREE.Vector3(1,0,0).applyQuaternion(immCam.quaternion);
+    renderer.setScissorTest(true);
+    [[-1,0],[1,hw]].forEach(([s,x])=>{ immCam.position.copy(right).multiplyScalar(s*IPD/2); immCam.updateMatrixWorld(true);
+      renderer.setViewport(x,0,hw,h); renderer.setScissor(x,0,hw,h); renderer.render(scene,immCam); });
+    immCam.position.set(0,0,0); renderer.setScissorTest(false); renderer.setViewport(0,0,w,h);
+    ctx.fillStyle="#000"; const dpr=overlay.width/Math.max(1,w); ctx.fillRect(overlay.width/2-1.5*dpr,0,3*dpr,overlay.height);
+  }
+  function xrLoop(now){
+    const dt=Math.min(0.05,(now-last)/1000); last=now; state.time+=dt; hooks.forEach(fn=>fn(dt)); immUpdate(dt); renderer.render(scene,immCam);
+  }
+  function immXRSupported(){ return (navigator.xr&&navigator.xr.isSessionSupported)? navigator.xr.isSessionSupported("immersive-vr").catch(()=>false) : Promise.resolve(false); }
+  async function immXR(){
+    const s=await navigator.xr.requestSession("immersive-vr",{optionalFeatures:["local-floor"]});
+    renderer.xr.enabled=true; renderer.xr.setReferenceSpaceType("local"); await renderer.xr.setSession(s);
+    immStereo(false); imm.xr=s; immCam.position.set(0,0,0);
+    s.addEventListener("selectstart",()=>{ imm.xrMove=1; }); s.addEventListener("selectend",()=>{ imm.xrMove=0; });
+    s.addEventListener("squeezestart",()=>{ imm.xrMove=-1; }); s.addEventListener("squeezeend",()=>{ imm.xrMove=0; });
+    s.addEventListener("end",()=>{ renderer.setAnimationLoop(null); renderer.xr.enabled=false; imm.xr=null; imm.xrMove=0; last=performance.now(); immCam.position.set(0,0,0); resize(); });
+    last=performance.now(); renderer.setAnimationLoop(xrLoop);
+  }
 
   function setMesh(pos,idx,colors){
     const g=new THREE.BufferGeometry();
@@ -196,6 +341,7 @@ function createViewer(host, overlay){
     mesh=new THREE.Mesh(g,mat); mesh.castShadow=true; mesh.renderOrder=2;
     backMesh=new THREE.Mesh(g,backM); backMesh.renderOrder=1;
     frontMesh=new THREE.Mesh(g,frontM); frontMesh.renderOrder=1;
+    backMesh.visible=frontMesh.visible=!state.imm; mesh.castShadow=!state.imm;
     root.add(backMesh,frontMesh,mesh);
   }
   function build(model,h){
@@ -211,15 +357,15 @@ function createViewer(host, overlay){
     if(foc.size){ // brighten focused components
       for(let i=0;i<pos.length;i+=3){ const o=field.owner(pos[i],pos[i+1],pos[i+2]); if(o&&foc.has(o.id)){ col[i]=Math.min(1,col[i]*1.25+0.06); col[i+1]=Math.min(1,col[i+1]*1.25+0.05); col[i+2]=Math.min(1,col[i+2]*1.2+0.03);} }
     }
-    setMesh(pos,idx,col);
+    setMesh(pos,idx,col); lastField=field; lastModel=model;
     anchors=model.anchors||{}; flows=model.flows||[]; parts=model.partNames||{};
     if(model.capColor) capMat.color.set(model.capColor).convertSRGBToLinear();
     return {verts:pos.length/3};
   }
   function setCut(on,n,d){
     state.cut=on; if(n) state.cutN=n; if(d!=null) state.cutD=d;
-    clip.normal.set(...state.cutN); clip.constant = on? state.cutD : 100;
-    cap.visible=on;
+    clip.normal.set(...state.cutN); clip.constant = (on&&!state.imm)? state.cutD : 100;
+    cap.visible=on&&!state.imm;
     const nn=new THREE.Vector3(...state.cutN);
     cap.position.copy(nn.clone().multiplyScalar(-state.cutD));
     cap.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),nn.clone().negate());
@@ -266,7 +412,7 @@ function createViewer(host, overlay){
     lay(left,-1); lay(right,1); ctx.restore();
   }
   function roundRect(c,x,y,w,h,r){ c.beginPath(); c.moveTo(x+r,y); c.arcTo(x+w,y,x+w,y+h,r); c.arcTo(x+w,y+h,x,y+h,r); c.arcTo(x,y+h,x,y,r); c.arcTo(x,y,x+w,y,r); c.closePath(); }
-  function resize(){ const w=W(), h=Hh(); if(!w||!h) return; renderer.setSize(w,h,false); renderer.domElement.style.width=w+"px"; renderer.domElement.style.height=h+"px"; camera.aspect=w/h; camera.zoom=Math.min(1,(w/h)/1.05); camera.updateProjectionMatrix();
+  function resize(){ const w=W(), h=Hh(); if(!w||!h||renderer.xr.isPresenting) return; renderer.setSize(w,h,false); renderer.domElement.style.width=w+"px"; renderer.domElement.style.height=h+"px"; camera.aspect=w/h; camera.zoom=Math.min(1,(w/h)/1.05); camera.updateProjectionMatrix();
     const dpr=Math.min(2,window.devicePixelRatio||1); overlay.width=w*dpr; overlay.height=h*dpr; overlay.style.width=w+"px"; overlay.style.height=h+"px"; }
   new ResizeObserver(resize).observe(host); resize();
   let last=performance.now(), paused=false, userBusy=false;
@@ -278,6 +424,7 @@ function createViewer(host, overlay){
     if(paused) return;
     const dt=Math.min(0.05,(now-last)/1000); last=now; state.time+=dt;
     hooks.forEach(fn=>fn(dt));
+    if(state.imm){ immUpdate(dt); if(!imm.xr) immRender(); return; }
     if(state.spin && !userBusy){ state.spinT+=dt; root.rotation.y = 0.32*Math.sin(state.spinT*0.45); }
     controls.update(); placeParticles(); renderer.render(scene,camera);
     const ctx=overlay.getContext("2d"); const dpr=overlay.width/Math.max(1,W()); ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,overlay.width,overlay.height);
@@ -297,7 +444,9 @@ function createViewer(host, overlay){
     x.drawImage(renderer.domElement,0,0,w,h); drawLabels(x,w,h,w/900,true); return c;
   }
   function endCapture(){ if(!capSave) return; state.phase=null; renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1)); renderer.setSize(capSave.w,capSave.h,false); camera.aspect=capSave.w/capSave.h; camera.updateProjectionMatrix(); root.rotation.y=capSave.a; state.time=capSave.t; capSave=null; paused=false; last=performance.now(); }
-  return {state,build,setCut,renderer,camera,controls,root,beginCapture,captureFrame,endCapture,hooks,
+  const immAPI={enter:immEnter,exit:immExit,goto:immGoto,stereo:immStereo,gyro:immGyro,xr:immXR,xrSupported:immXRSupported,hold:d=>{ imm.move=d; },organStation,
+    info:()=>({stereo:imm.stereo,gyro:imm.gyro&&imm.gyroHave,xr:!!imm.xr,pos:rig.position.toArray(),yaw:imm.yaw,pitch:imm.pitch}),nudge,probe:(p)=>({free:fval(p[0],p[1],p[2]),enc:enclosed(p)}),stationFree:findFree};
+  return {imm:immAPI,state,build,setCut,renderer,camera,controls,root,beginCapture,captureFrame,endCapture,hooks,
     pause:v=>{paused=v; last=performance.now();},
     resetView:()=>{ camera.position.set(0,1.2,19); controls.target.set(0,0.4,0); root.rotation.y=0; state.spinT=0; controls.update(); },
     setCam:(p,t)=>{ camera.position.set(...p); if(t) controls.target.set(...t); controls.update(); },

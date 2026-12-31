@@ -195,7 +195,7 @@ function renderText(){
   $("#tTitle").textContent=s.title; $("#tText").textContent=s.text||"";
   $("#tFacts").innerHTML=(s.facts||[]).map(r=>`<li><span>${esc(r[0])}</span><span>${esc(r[1])}</span></li>`).join("");
   $("#tReads").innerHTML= isHeart()? readouts(normFig(s.fig)).map(r=>`<div class="read">${esc(r[0])}<b>${esc(r[1])}</b></div>`).join("") : "";
-  $("#sEye").textContent=`Paso ${idx+1} / ${deck.steps.length}`; $("#sTitle").textContent=s.title;
+  $("#iCap").textContent=s.text||""; $("#sEye").textContent=`Paso ${idx+1} / ${deck.steps.length}`; $("#sTitle").textContent=s.title;
 }
 function syncTools(fig){
   $("#tCut").setAttribute("aria-pressed",String(!!fig.cut&&toolCut));
@@ -228,6 +228,53 @@ $("#tFlow").onclick=()=>{ toolFlow=!toolFlow; viewer.state.flowOn=toolFlow&&!!cu
 $("#tReset").onclick=()=>{ viewer.resetView(); const cam=!isHeart()&&organSpec()?.cam; if(cam) viewer.setCam(cam); };
 $("#tFull").onclick=()=>{ const st=$("#stage"); if(document.fullscreenElement) document.exitFullscreen?.().catch(()=>{}); else (st.requestFullscreen?.()||Promise.reject()).catch(()=>toast("Pantalla completa no disponible aquí")); };
 document.addEventListener("keydown",e=>{ if(!deck||$("#vView").hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; if(e.key==="ArrowRight") $("#bNext").click(); if(e.key==="ArrowLeft") $("#bPrev").click(); });
+
+
+/* ---------- modo inmersivo ---------- */
+let immSaved=null;
+function curStation(){ const f=figFor(idx); return isHeart()? heartStation(f.focus) : viewer.imm.organStation(f.focus,organSpec()?.imm); }
+function setImmUI(on){ const st=$("#stage"); st.classList.toggle("imm",on); if(!on) st.classList.remove("stereo"); $("#imx").hidden=!on; document.documentElement.classList.toggle("imm-on",on); }
+function immVRLabel(){ $("#iVR").textContent=viewer.imm.info().stereo?"👓 Quitar lentes":"👓 Lentes 3D"; }
+function enterImm(){
+  if(!deck) return; ensureViewer(); if(viewer.state.imm) return;
+  if(tween){ tween=null; buildNow(figFor(idx),false); curFig=figFor(idx); $("#busy").hidden=true; }
+  immSaved={idx,scroll:window.scrollY};
+  if(!viewer.imm.enter(curStation())) return toast("El modelo aún no está listo");
+  setImmUI(true); immVRLabel(); $("#iCap").textContent=deck.steps[idx].text||"";
+  viewer.imm.xrSupported().then(ok=>{ $("#iXR").hidden=!(ok&&viewer.state.imm); });
+}
+function exitImm(){
+  if(!viewer||!viewer.state.imm) return;
+  const fs=document.fullscreenElement||document.webkitFullscreenElement; if(fs) (document.exitFullscreen||document.webkitExitFullscreen).call(document)?.catch?.(()=>{});
+  try{ screen.orientation?.unlock?.(); }catch(e){}
+  viewer.imm.exit(); setImmUI(false); $("#iXR").hidden=true;
+  window.scrollTo(0,immSaved.scroll);
+  if(idx!==immSaved.idx) showStep(immSaved.idx,false);
+  immSaved=null;
+}
+function immStep(d){ const n=idx+d; if(n<0||n>=deck.steps.length) return; showStep(n,true); viewer.imm.goto(curStation()); }
+$("#bEnter").onclick=enterImm;
+$("#iExit").onclick=exitImm;
+$("#iPrev").onclick=()=>immStep(-1);
+$("#iNext").onclick=()=>immStep(1);
+[["#iFwd",1],["#iBack",-1]].forEach(([sel,dir])=>{ const b=$(sel); let t0=0;
+  b.addEventListener("pointerdown",e=>{ e.preventDefault(); t0=performance.now(); viewer.imm.hold(dir); });
+  const up=()=>{ const w=Math.max(0,260-(performance.now()-t0)); setTimeout(()=>viewer.imm.hold(0),w); };
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,up));
+  b.addEventListener("contextmenu",e=>e.preventDefault()); });
+$("#iVR").onclick=()=>{
+  const on=!viewer.imm.info().stereo, st=$("#stage");
+  if(on){
+    viewer.imm.gyro(true).then(r=>{ if(r==="denied") toast("Sin permiso para el giroscopio: gira arrastrando"); else if(r==="na") toast("Este equipo no tiene giroscopio: gira arrastrando"); });
+    viewer.imm.stereo(true); st.classList.add("stereo");
+    try{ const p=(st.requestFullscreen||st.webkitRequestFullscreen)?.call(st); p?.catch?.(()=>{}); }catch(e){}
+    try{ screen.orientation?.lock?.("landscape")?.catch?.(()=>{}); }catch(e){}
+    toast("Pon el teléfono en horizontal dentro de tus lentes",3000);
+  } else { viewer.imm.stereo(false); viewer.imm.gyro(false); st.classList.remove("stereo"); const fs=document.fullscreenElement||document.webkitFullscreenElement; if(fs) (document.exitFullscreen||document.webkitExitFullscreen).call(document)?.catch?.(()=>{}); try{ screen.orientation?.unlock?.(); }catch(e){} }
+  immVRLabel();
+};
+$("#iXR").onclick=()=>viewer.imm.xr().catch(err=>toast("No se pudo abrir WebXR"+(err?.message?": "+err.message:"")));
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") exitImm(); });
 
 /* ---------- editor ---------- */
 const SLIDERS=[["vsd","CIV"],["ps","Estenosis pulmonar"],["ov","Aorta cabalgante"],["rvh","Hipertrofia VD"],["coa","Coartación"],["pda","Ductus"],["patch","Parche"],["spell","Crisis hipoxémica"]];
@@ -371,6 +418,7 @@ if("serviceWorker" in navigator && !IN_CLAUDE && location.protocol==="https:"){
 
 /* ---------- routing ---------- */
 function route(){
+  exitImm();
   const h=location.hash.slice(1);
   if(h.startsWith("ver-")){ $("#vHome").hidden=true; $("#vView").hidden=false; window.scrollTo(0,0); requestAnimationFrame(()=>openDeck(h.slice(4))); }
   else { $("#vView").hidden=true; $("#vHome").hidden=false; deck=null; renderHome(); if(viewer) viewer.pause(true); }
