@@ -229,6 +229,57 @@ $("#tReset").onclick=()=>{ viewer.resetView(); const cam=!isHeart()&&organSpec()
 $("#tFull").onclick=()=>{ const st=$("#stage"); if(document.fullscreenElement) document.exitFullscreen?.().catch(()=>{}); else (st.requestFullscreen?.()||Promise.reject()).catch(()=>toast("Pantalla completa no disponible aquí")); };
 document.addEventListener("keydown",e=>{ if(!deck||$("#vView").hidden||/INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return; if(e.key==="ArrowRight") $("#bNext").click(); if(e.key==="ArrowLeft") $("#bPrev").click(); });
 
+
+/* ---------- modo inmersivo ---------- */
+let immSaved=null;
+const IMM_THEME={
+  heart:{bg:"#2a0810",fog:"#2a0810",dens:0.1,spot:"#ffdcc2",lamp:"#ff8f6f",dust:"#ff6e5e",vein:[0.35,0.04,0.08]},
+  ojo:{bg:"#050e18",fog:"#050e18",dens:0.06,spot:"#d6ebff",lamp:"#7fb4ff",dust:"#cfe8ff",vein:[0.5,0.06,0.06]},
+  pulmones:{bg:"#2a1218",fog:"#2a1218",dens:0.08,spot:"#ffe4e4",lamp:"#ff9fb0",dust:"#ffc4cc",vein:[0.5,0.2,0.3]},
+  rinon:{bg:"#260a0a",fog:"#260a0a",dens:0.1,spot:"#ffd8b8",lamp:"#ff9060",dust:"#ff9a70",vein:[0.3,0.05,0.05]},
+  cerebro:{bg:"#180f22",fog:"#180f22",dens:0.08,spot:"#f0e4ff",lamp:"#b090ff",dust:"#e2ccff",vein:[0.45,0.2,0.35]}
+};
+const immTheme=()=>IMM_THEME[isHeart()?"heart":(typeof deck.model==="string"?deck.model:"heart")]||IMM_THEME.heart;
+function curStation(){ const f=figFor(idx); if(!isHeart()&&idx===0&&organSpec()?.imm?.first) return viewer.imm.organStation([],organSpec().imm); return isHeart()? heartStation(f.focus) : viewer.imm.organStation(f.focus,organSpec()?.imm); }
+function immLabel(){
+  const s=deck.steps[idx], f=figFor(idx), k=(f.focus||[])[0];
+  const nm= k? (isHeart()? PARTS[k] : (organSpec()?.parts||[]).find(p=>p.id===k)?.name) : "";
+  $("#iEye").textContent=`Paso ${idx+1} de ${deck.steps.length} · ${s.title}`; const fst=!isHeart()&&idx===0&&organSpec()?.imm?.first; $("#iName").textContent=fst||nm||deck.title; $("#iCap").textContent=s.text||"";
+}
+function setImmUI(on){ $("#stage").classList.toggle("imm",on); $("#imx").hidden=!on; document.documentElement.classList.toggle("imm-on",on); }
+function fsEnter(){ const st=$("#stage"); try{ const f=st.requestFullscreen||st.webkitRequestFullscreen; if(f){ const p=f.call(st); p&&p.catch&&p.catch(()=>{}); } }catch(e){} }
+function fsExit(){ try{ if(document.fullscreenElement||document.webkitFullscreenElement){ const p=(document.exitFullscreen||document.webkitExitFullscreen).call(document); p&&p.catch&&p.catch(()=>{}); } }catch(e){} }
+function enterImm(){
+  if(!deck) return; ensureViewer(); if(viewer.state.imm) return;
+  if(tween){ tween=null; buildNow(figFor(idx),false); curFig=figFor(idx); $("#busy").hidden=true; }
+  immSaved={idx,scroll:window.scrollY};
+  if(!viewer.imm.enter(curStation(),immTheme())) return toast("El modelo aún no está listo");
+  setImmUI(true); immLabel(); fsEnter();
+  $("#iGyro").hidden=!(window.DeviceOrientationEvent&&("ontouchstart" in window)); $("#iGyro").setAttribute("aria-pressed","false"); $("#iGyro").style.background="";
+  requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")));
+}
+function exitImm(){
+  if(!viewer||!viewer.state.imm) return;
+  fsExit(); viewer.imm.exit(); setImmUI(false);
+  window.scrollTo(0,immSaved.scroll);
+  if(idx!==immSaved.idx) showStep(immSaved.idx,false);
+  immSaved=null;
+}
+function immStep(d){ const n=idx+d; if(n<0||n>=deck.steps.length) return; showStep(n,true); viewer.imm.goto(curStation()); immLabel(); }
+$("#bEnter").onclick=enterImm;
+$("#iExit").onclick=exitImm;
+$("#iPrev").onclick=()=>immStep(-1);
+$("#iNext").onclick=()=>immStep(1);
+[["#iFwd",1],["#iBack",-1]].forEach(([sel,dir])=>{ const b=$(sel); let t0=0;
+  b.addEventListener("pointerdown",e=>{ e.preventDefault(); t0=performance.now(); viewer.imm.hold(dir); });
+  const up=()=>{ const w=Math.max(0,260-(performance.now()-t0)); setTimeout(()=>viewer.imm.hold(0),w); };
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,up));
+  b.addEventListener("contextmenu",e=>e.preventDefault()); });
+$("#iGyro").onclick=()=>{ const b=$("#iGyro"), on=b.getAttribute("aria-pressed")!=="true";
+  if(on){ viewer.imm.gyro(true).then(r=>{ if(r==="ok"){ b.setAttribute("aria-pressed","true"); b.style.background="rgba(217,95,30,.95)"; toast("Mueve el teléfono para mirar",2200); } else toast(r==="denied"?"Sin permiso para el giroscopio":"Este equipo no tiene giroscopio"); }); }
+  else { viewer.imm.gyro(false); b.setAttribute("aria-pressed","false"); b.style.background=""; } };
+document.addEventListener("keydown",e=>{ if(e.key==="Escape") exitImm(); });
+
 /* ---------- editor ---------- */
 const SLIDERS=[["vsd","CIV"],["ps","Estenosis pulmonar"],["ov","Aorta cabalgante"],["rvh","Hipertrofia VD"],["coa","Coartación"],["pda","Ductus"],["patch","Parche"],["spell","Crisis hipoxémica"]];
 function ensureMine(){ if(mine.includes(deck)) return; const c=JSON.parse(JSON.stringify(deck)); c.id="u"+Date.now().toString(36); c.title=deck.title+" (mi versión)"; mine.unshift(c); saveMine(); deck=c; history.replaceState(null,"","#ver-"+c.id); $("#dTitle").innerHTML=`${esc(c.title)}<small>${esc(c.subtitle||"")}</small>`; }
@@ -371,6 +422,7 @@ if("serviceWorker" in navigator && !IN_CLAUDE && location.protocol==="https:"){
 
 /* ---------- routing ---------- */
 function route(){
+  exitImm();
   const h=location.hash.slice(1);
   if(h.startsWith("ver-")){ $("#vHome").hidden=true; $("#vView").hidden=false; window.scrollTo(0,0); requestAnimationFrame(()=>openDeck(h.slice(4))); }
   else { $("#vView").hidden=true; $("#vHome").hidden=false; deck=null; renderHome(); if(viewer) viewer.pause(true); }
